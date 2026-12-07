@@ -33,5 +33,11 @@
       "source": "/agenda/:t.ics",
       "destination": "/api/agenda?t=:t"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/manter-ativo",
+      "schedule": "17 11 * * *"
+    }
   ]
 }

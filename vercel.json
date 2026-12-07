@@ -27,7 +27,7 @@
   "rewrites": [
     {
       "source": "/(privacidade|termos|seguranca)",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/agenda/:t.ics",
@@ -35,7 +35,7 @@
     },
     {
       "source": "/:slug([a-z0-9-]+)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "crons": [

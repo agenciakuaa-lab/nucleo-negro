@@ -709,7 +709,7 @@ T.geral=()=>{const s=stats(),nv=S.den.filter(d=>d.st==='Recebida'&&escopo(d)),so
  <div class="card"><h3>Agendas sem registro</h3>${ps.slice(0,4).map(a=>`<p style="margin:10px 0"><b>${fd(a.d)}</b> ${esc(a.t)}</p>`).join('')||'<p class="mut">Tudo registrado.</p>'}${ps.length?`<button class="btn sm" data-a="tab" data-v="ativ">Registrar ações</button>`:''}</div>
  <div class="card"><h3>Solicitações de agenda</h3>${sol.map(a=>`<p style="margin:10px 0"><b>${fd(a.d)}</b> ${esc(a.t)} <button class="btn sm" data-a="agst" data-v="${a.id}|Confirmada">Confirmar</button></p>`).join('')||'<p class="mut">Nenhuma solicitação pendente.</p>'}</div></div>${amostra}`};
 
-T.agenda=()=>`<div class="head"><h1>Agendas</h1></div><details class="card" ${S.ag.length?'':'open'}><summary style="cursor:pointer;font-weight:800;font-family:Archivo,sans-serif;font-size:18px">Nova agenda ou solicitação</summary><form id="fag"><div class="row2"><div><label for="gt">Título *</label><input id="gt" name="gt" required></div><div><label for="gtp">Tipo</label>${sel('gtp',['Reunião','Audiência pública','Atividade territorial','Encontro','Formação','Evento'],'Reunião')}</div></div>
+T.agenda=()=>`<div class="head"><h1>Agendas</h1>${DB.on?`<button class="btn sm ghost" data-a="gimport">Buscar no Google Agenda</button>`:''}</div><details class="card" ${S.ag.length?'':'open'}><summary style="cursor:pointer;font-weight:800;font-family:Archivo,sans-serif;font-size:18px">Nova agenda ou solicitação</summary><form id="fag"><div class="row2"><div><label for="gt">Título *</label><input id="gt" name="gt" required></div><div><label for="gtp">Tipo</label>${sel('gtp',['Reunião','Audiência pública','Atividade territorial','Encontro','Formação','Evento'],'Reunião')}</div></div>
  <div class="row2"><div><label for="gd">Data *</label><input id="gd" name="gd" type="date" required value="${hoje()}"></div><div><label for="gh">Hora</label><input id="gh" name="gh" type="time" value="14:00"></div><div><label for="ge">Eixo</label>${sel('ge',eixoOpts(),'geral')}</div><div><label for="gl">Local</label><input id="gl" name="gl" value="Florianópolis"></div><div><label for="gs">Situação</label>${sel('gs',STA,'Confirmada')}</div></div>
  <label class="chk"><input type="checkbox" name="gp" checked> Exibir na agenda pública do site</label><button class="btn" type="submit">Salvar agenda</button></form></details>
  <p class="note">Marque ou desmarque "Pública no site" em cada agenda. Clique na linha para editar.</p>${lista('ag')}`;
@@ -754,7 +754,7 @@ DR.casa=id=>{const c=S.ca.find(x=>x.id===id);if(!c)return null;const a=isAdm();r
  <form id="fcasa" data-id="${c.id}"><label for="cvis">Exibição pública da localização</label>${sel('cvis',[['oculto','Oculta: só a coordenação vê'],['municipio','Exibir apenas o município']],c.vis)}<div class="btns" style="margin-top:14px"><button class="btn" type="submit">Salvar</button>${a?`<button type="button" class="btn ghost" data-a="casadel" data-v="${c.id}">Excluir cadastro</button>`:''}</div></form>`]};
 DR.part=id=>{const p=S.pa.find(x=>x.id===id);if(!p)return null;return [p.nm,`${tag(p.e)} ${stc(p.st||'Novo')}${dl([['Enviado em',fd(p.d)],['Contato',me().pf==='Colaborador'?lock:esc(p.ct)],['Município',esc(p.m)],['Interesses',esc(p.i.join(', '))||'Nenhum marcado'],['Mensagem',esc(p.x)||'Sem mensagem']])}
  <div class="btns"><button class="btn" data-a="pst" data-v="${p.id}">${(p.st||'Novo')==='Novo'?'Marcar como contatado':'Voltar para novo'}</button><button class="btn ghost" data-a="partdel" data-v="${p.id}">Excluir</button></div>`]};
-DR.ag=id=>{const a=S.ag.find(x=>x.id===id);if(!a)return null;return ['Editar agenda',`<form id="fagE" data-id="${a.id}"><label for="et">Título</label><input id="et" name="et" value="${esc(a.t)}" required><div class="row2"><div><label for="ed">Data</label><input id="ed" name="ed" type="date" value="${a.d}" required></div><div><label for="eh">Hora</label><input id="eh" name="eh" type="time" value="${esc(a.h)}"></div><div><label for="etp">Tipo</label>${sel('etp',['Reunião','Audiência pública','Atividade territorial','Encontro','Formação','Evento'],a.tp)}</div><div><label for="ee">Eixo</label>${sel('ee',eixoOpts(),a.e)}</div><div><label for="el">Local</label><input id="el" name="el" value="${esc(a.l)}"></div><div><label for="es">Situação</label>${sel('es',STA,a.st)}</div></div><label class="chk"><input type="checkbox" name="ep"${a.pub?' checked':''}> Exibir na agenda pública do site</label><div class="btns"><button class="btn" type="submit">Salvar</button><button type="button" class="btn ghost" data-a="agdel" data-v="${a.id}">Excluir</button></div></form>`]};
+DR.ag=id=>{const a=S.ag.find(x=>x.id===id);if(!a)return null;return ['Editar agenda',`${a.gid?'<p class="note">Veio do Google Agenda. Título, data, hora e local seguem o Google: mude por lá. Eixo, tipo, situação e site público você ajusta aqui.</p>':''}<form id="fagE" data-id="${a.id}"><label for="et">Título</label><input id="et" name="et" value="${esc(a.t)}" required><div class="row2"><div><label for="ed">Data</label><input id="ed" name="ed" type="date" value="${a.d}" required></div><div><label for="eh">Hora</label><input id="eh" name="eh" type="time" value="${esc(a.h)}"></div><div><label for="etp">Tipo</label>${sel('etp',['Reunião','Audiência pública','Atividade territorial','Encontro','Formação','Evento'],a.tp)}</div><div><label for="ee">Eixo</label>${sel('ee',eixoOpts(),a.e)}</div><div><label for="el">Local</label><input id="el" name="el" value="${esc(a.l)}"></div><div><label for="es">Situação</label>${sel('es',STA,a.st)}</div></div><label class="chk"><input type="checkbox" name="ep"${a.pub?' checked':''}> Exibir na agenda pública do site</label><div class="btns"><button class="btn" type="submit">Salvar</button><button type="button" class="btn ghost" data-a="agdel" data-v="${a.id}">Excluir</button></div></form>`]};
 DR.at=(id,x)=>{const novo=id==='novo',t=novo?null:S.at.find(a=>a.id===id),g=x?S.ag.find(a=>a.id===x):null;if(!novo&&!t)return null;
  const v=t||{t:g?g.t:'',d:g?g.d:hoje(),m:g?(MUN.includes(g.l)?g.l:'Outro município'):'Florianópolis',e:g?g.e:'geral',x:'',rs:'',f:0,ag:g?g.id:''};
  return [novo?(g?'Registrar ação da agenda':'Registrar atividade'):'Editar atividade',`${g?`<p class="note">Agenda de ${fd(g.d)} em ${esc(g.l)}. Ao salvar, ela fica marcada como realizada e o registro entra na memória pública.</p>`:''}<form id="fat" data-id="${novo?'':t.id}" data-ag="${esc(v.ag||'')}">
@@ -854,7 +854,7 @@ const carregarPublico=async()=>{
  DB.on=true};
 
 /* conversões banco → tela */
-const agDe=a=>({id:a.id,d:a.data,h:(a.hora||'').slice(0,5),t:a.titulo,e:a.eixo_id||'geral',l:a.local||'',st:a.situacao,pub:a.publica,tp:a.tipo});
+const agDe=a=>({id:a.id,d:a.data,h:(a.hora||'').slice(0,5),t:a.titulo,e:a.eixo_id||'geral',l:a.local||'',st:a.situacao,pub:a.publica,tp:a.tipo,gid:(a.google_ids&&a.google_ids.uid)||''});
 const relDe=r=>({id:r.id,d:r.data,o:r.origem,e:(r.eixos&&r.eixos[0])||'geral',es:r.eixos&&r.eixos.length?r.eixos:['geral'],at:r.atividade_id||'',tit:r.titulo,sub:r.linha_fina||'',loc:r.local||'',txt:r.texto||'',fonte:r.fonte||'Equipe',blog:r.publicado,img:capaUrl(r.capa),cap:r.legenda_capa||''});
 
 /* área da equipe */
@@ -896,7 +896,7 @@ const carregarEquipe=async()=>{
 /* conversões tela → banco */
 const SEGREDO=a=>new Set(apf(a).filter(f=>f.sec).map(f=>f.k));
 const linhasBanco=()=>{const L={};
- L.agendas=S.ag.map(a=>({id:a.id,titulo:a.t,tipo:a.tp,data:a.d,hora:a.h||null,eixo_id:a.e||'geral',local:a.l||null,situacao:a.st,publica:!!a.pub}));
+ L.agendas=S.ag.map(a=>({id:a.id,titulo:a.t,tipo:a.tp,data:a.d,hora:a.h||null,eixo_id:a.e||'geral',local:a.l||null,situacao:a.st,publica:!!a.pub,google_ids:a.gid?{uid:a.gid}:{}}));
  L.atividades=S.at.map(a=>({id:a.id,agenda_id:a.ag||null,titulo:a.t,data:a.d,municipio:a.m||null,eixo_id:a.e||'geral',relato:a.x||null,resultados:a.rs||null}));
  L.denuncias=S.den.map(d=>({id:d.id,situacao:d.st,eixo_id:d.e,encaminhado_para:d.in||null}));
  L.denuncia_historico=S.den.flatMap(d=>d.h.map(h=>({id:h.id||null,denuncia_id:d.id,texto:h.t,publico:!!h.pub})));
@@ -943,7 +943,16 @@ const posLogin=async()=>{
  if(!eu||!eu.ativo){await sb.auth.signOut();throw new Error('Seu acesso ainda não foi liberado pela administração.')}
  if(al.nextLevel==='aal2'&&al.currentLevel!=='aal2'){U.auth='mfa';return false}
  if(al.currentLevel!=='aal2'&&exigeMfa(eu.perfil)){U.auth='enroll';const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Núcleo Negro '+Date.now()});if(error)throw error;U.enroll={id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};return false}
- U.aal2=al.currentLevel==='aal2';await carregarEquipe();U.auth='ok';return true};
+ U.aal2=al.currentLevel==='aal2';await carregarEquipe();U.auth='ok';setTimeout(()=>importarGoogle(),300);return true};
+const importarGoogle=async(av)=>{if(!DB.on||!sb||!U.me)return;try{const tk=(await sb.auth.getSession()).data.session?.access_token;if(!tk)return;
+ const r=await fetch('/api/google-agenda',{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({}));
+ if(!r.ok){if(av)toast(j.erro||'Não foi possível ler a agenda do Google');return}
+ if(!j.configurado){if(av)toast('Agenda do Google ainda não ligada: falta o link iCal na Vercel');return}
+ let nv=0,at=0;for(const e of j.eventos){const g=S.ag.find(a=>a.gid===e.uid);
+  if(g){if(!e.cancelado&&(g.t!==e.t||g.d!==e.d||(g.h||'')!==e.h||(g.l||'')!==e.l)){Object.assign(g,{t:e.t,d:e.d,h:e.h,l:e.l});at++}}
+  else if(!e.cancelado){S.ag.push({id:uid(),t:e.t,tp:'Reunião',d:e.d,h:e.h,e:'geral',l:e.l,st:'Confirmada',pub:false,gid:e.uid});nv++}}
+ if(nv||at){save();rerender();toast(`Google Agenda: ${nv} nova${nv===1?'':'s'}${at?`, ${at} atualizada${at===1?'':'s'}`:''}`)}else if(av)toast('Agenda do Google já está em dia')
+}catch(e){console.warn('Google Agenda',e);if(av)toast('Não foi possível ler a agenda do Google')}};
 const entrar=async fn=>{try{const ok=await fn();if(ok!==false&&U.auth!=='ok'){if(await posLogin()){U.tab='geral'}}}catch(e){toast(e.message||'Não foi possível entrar')}rerender()};
 
 /* ---------- roteamento e eventos ---------- */
@@ -980,6 +989,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case 'apitest':apiTest(v,true);break;
  case 'apitestall':{const L=S.api.filter(apiOn);if(!L.length){toast('Nenhuma integração conectada para testar');break}L.forEach(a=>apiTest(a.id,false));toast(`${L.length} integração(ões) testada(s)`);break}
  case 'apidisc':{const x=S.api.find(a=>a.id===v);ask(`Desconectar ${x?x.nm:''}? A chave cadastrada será apagada e os recursos que dependem dela param de funcionar.`,()=>{if(x){x.key='';const vv=av(x);apf(x).filter(f=>f.sec).forEach(f=>vv[f.k]='');x.st='Não configurada';(x.lg=x.lg||[]).unshift(`${fd(hoje())} ${hora()} · Desconectada por ${me()?.nm||'equipe'}`);if(x.id==='gemini')S.cfg.key='';save();toast('Integração desconectada');rerender()}},'Desconectar');break}
+ case 'gimport':importarGoogle(1);break;
  case 'calcopy':{const c=S.cal.find(x=>x.id===v);if(c){const u=icalUrl(c);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copiado'),()=>prompt('Copie o link:',u))}break}
  case 'calnovo':{const c=S.cal.find(x=>x.id===v);ask(`Gerar link novo para ${c?esc(c.nm):''}? O link atual para de funcionar e quem assinou precisa assinar o novo.`,()=>{if(c){c.tk=novoTk();save();close();toast('Link novo gerado');rerender()}},'Gerar');break}
  case 'apidel':{const x=S.api.find(a=>a.id===v);ask(`Excluir a integração ${x?x.nm:''}? A chave cadastrada também será apagada.`,()=>{if(v==='gemini')S.cfg.key='';del('api',v);save();close();toast('Integração excluída');rerender()});break}

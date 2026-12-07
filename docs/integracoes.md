@@ -101,17 +101,18 @@ Situações possíveis de cada integração: `Não configurada`, `Em teste`, `At
 
 ## Etapa 3: inteligência e transparência
 
-### Google Calendar (4 calendários)
+### Google Agenda por link iCal (4 calendários)
 
-- **Função:** levar as agendas do painel para os calendários do Núcleo.
-- **Credencial:** uma conta de serviço do Google (`GOOGLE_SERVICE_ACCOUNT_JSON`). Cada calendário é compartilhado com o e-mail dessa conta com permissão de editar eventos.
-- **Configuração por calendário:** nome, ID do calendário, quais agendas recebe (todas, só públicas, só internas ou de um eixo) e o sentido da sincronização.
+- **Função:** levar as agendas do painel para o Google Agenda, Outlook ou iPhone, sem Google Cloud e sem chave.
+- **Como funciona:** cada calendário (`public.calendarios`) tem um `token` secreto. O link `https://nucleonegrojeruse.com.br/agenda/<token>.ics` é servido por `api/agenda.js` (função da Vercel), que chama a RPC `agenda_ical(token)` do Supabase com a chave pública. A RPC só devolve agendas se o token bater.
+- **Configuração por calendário:** nome e quais agendas recebe (todas, só públicas, só internas ou de um eixo). No Google Agenda: Outras agendas → + → Do URL.
 - **Comportamento:**
-  - Criar, editar ou excluir uma agenda no painel cria, edita ou exclui o evento em todos os calendários cujo filtro a inclui.
-  - Cada evento guarda o ID da agenda do painel para não duplicar.
-  - No sentido "Google → Núcleo", eventos novos entram como agenda `Solicitada` para a equipe confirmar.
-  - Agenda interna nunca vai para calendário marcado como público.
-- **Se falhar:** a agenda fica salva no painel e a sincronização entra na fila de envios.
+  - Sentido único: painel → calendário. Evento criado no Google não volta para o painel.
+  - O Google atualiza links assinados no tempo dele (normalmente algumas horas). A Vercel guarda o arquivo por 10 minutos.
+  - Agendas com mais de 180 dias no passado saem do feed. Agenda `Solicitada` aparece como provisória.
+  - "Gerar link novo" troca o token: o link antigo para de funcionar na hora.
+- **Segurança:** o link funciona como senha. Calendário com filtro "todas" ou "internas" expõe agendas internas a quem tiver o link.
+- **Se um dia precisar de tempo real ou dos dois sentidos:** usar a Google Calendar API com federação de identidade (Workload Identity Federation com o OIDC da Vercel), que não usa chave JSON. A organização do Google Cloud bloqueia criação de chaves de conta de serviço (`iam.disableServiceAccountKeyCreation`). Conta de serviço já criada: `nucleo-agenda@project-17edf09b-e6d3-4dfe-988.iam.gserviceaccount.com`.
 
 ### Plausible (métricas do site)
 

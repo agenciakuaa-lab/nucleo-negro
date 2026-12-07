@@ -28,7 +28,7 @@ Login de teste: escolha um usuário e use qualquer senha.
 
 1. **Estruturação:** Supabase (Postgres, Auth com 2 fatores, Storage, RLS por perfil), criptografia de relatos e endereços, migração dos artigos e fotos.
 2. **Lançamento público:** Resend (e-mails), Cloudflare Turnstile (antispam), WhatsApp Cloud API, municípios do IBGE, mapa por município.
-3. **Inteligência e transparência:** Gemini pelo servidor (chave em variável de ambiente), Google Calendar (4 calendários), Observatório da População Negra em SC, Plausible e Sentry.
+3. **Inteligência e transparência:** Gemini pelo servidor (chave em variável de ambiente), Google Agenda por link iCal (4 calendários, sem Google Cloud), Observatório da População Negra em SC, Plausible e Sentry.
 
 ## Regras de privacidade
 

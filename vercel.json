@@ -28,6 +28,10 @@
     {
       "source": "/(privacidade|termos|seguranca)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/agenda/:t.ics",
+      "destination": "/api/agenda?t=:t"
     }
   ]
 }

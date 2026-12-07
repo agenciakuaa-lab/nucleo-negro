@@ -47,6 +47,21 @@ p{margin:0 0 1em;max-width:68ch}a{color:var(--terra2)}
 .nav{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none}
 .nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;padding:12px 12px;min-height:46px;display:flex;align-items:center;border-bottom:3px solid transparent;margin-bottom:-1px}
 .nav a:hover{color:var(--terra2)}.nav a.on{border-bottom-color:var(--terra);color:var(--terra2)}
+.nav .navdd{flex:none;font:inherit;background:none;border:0;cursor:pointer;color:var(--ink);font-weight:700;font-size:15px;padding:12px 12px;min-height:46px;display:flex;align-items:center;gap:4px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.nav .navdd:hover{color:var(--terra2)}.nav .navdd.on{border-bottom-color:var(--terra);color:var(--terra2)}
+.nav .navdd[aria-expanded=true] svg{transform:rotate(180deg)}.nav .navdd svg{transition:transform .15s}
+.eixosdd{position:absolute;top:100%;margin-top:8px;background:#fff;border-radius:18px;box-shadow:0 22px 60px rgba(25,25,24,.22);padding:20px 18px 14px;display:none;z-index:40;max-height:calc(100vh - 120px);overflow:auto}
+.eixosdd.open{display:block}
+.eixosdd .dd-t{margin:0 8px 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;font-weight:700}
+.eixosdd .dd-g{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+@media (max-width:640px){.eixosdd .dd-g{grid-template-columns:1fr}}
+.eixosdd .dd-i{display:flex;gap:14px;align-items:flex-start;padding:10px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.eixosdd .dd-i:hover,.eixosdd .dd-i:focus-visible{background:var(--soft,#f6f1ea)}
+.eixosdd .dd-ic{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.eixosdd .dd-i b{display:block;font-size:16px;line-height:1.25}
+.eixosdd .dd-i small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#6b6460;font-size:13.5px;line-height:1.4;margin-top:3px}
+.eixosdd .dd-all{display:block;margin:8px 8px 2px;font-weight:700;font-size:14px}
+.modo-eq .eixosdd{display:none!important}
 #navEq{display:none}.modo-eq #navEq{display:flex}.modo-eq #nav,.modo-eq .foot,.modo-eq .mast .btns{display:none}
 @media(max-width:600px){.mast .btns{width:100%}}
 </style>
@@ -57,7 +72,7 @@ p{margin:0 0 1em;max-width:68ch}a{color:var(--terra2)}
   <div class="btns"><a class="btn sm ghost" href="#participe">Quero participar</a><a class="btn sm" href="#denuncia">Denunciar racismo</a></div>
  </div></div>
 </header>
-<div class="edit"><div class="wrap"><nav class="nav" id="nav" aria-label="Editorias"></nav><nav class="nav" id="navEq"><a href="#inicio">← Ver site público</a></nav></div></div>
+<div class="edit"><div class="wrap"><nav class="nav" id="nav" aria-label="Editorias"></nav><div id="eixosDD" class="eixosdd" role="region" aria-label="Eixos"></div><nav class="nav" id="navEq"><a href="#inicio">← Ver site público</a></nav></div></div>
 
 
 <style>
@@ -614,7 +629,13 @@ const kick=it=>`<span class="kicks">${ES(it).map(i=>`<span class="kick" style="-
 const corpoTxt=t=>String(t||'').split(/\n\s*\n/).map(b=>{b=b.trim();if(!b)return '';if(b.startsWith('## '))return `<h2 class="sec" style="margin-top:28px">${esc(b.slice(3))}</h2>`;const L=b.split('\n');if(L.every(l=>l.trim().startsWith('- ')))return `<ul>${L.map(l=>`<li>${esc(l.trim().slice(2))}</li>`).join('')}</ul>`;return `<p>${esc(b)}</p>`}).join('');
 const resumo=(t,n)=>{t=String(t||'').replace(/^## .*$/gm,'').replace(/^- /gm,'').replace(/\s+/g,' ').trim();return esc(t.length>n?t.slice(0,n).replace(/\s\S*$/,'')+'…':t)};
 const mini=it=>`<article class="mini"><a href="${it.href}">${capa(it)}</a><div>${kick(it)}<h3 class="hl"><a href="${it.href}">${esc(it.tit)}</a></h3><p class="meta">${fd(it.d)} · ${it.k==='post'?'Notícia':'Memória de atividade'}</p></div></article>`;
-const navHTML=()=>`<a href="#inicio">Início</a><a href="#nucleo">O Núcleo</a><a href="#blog">Notícias</a>${[GERAL,...S.eixos].map(e=>`<a href="#eixo-${e.id}">${esc(e.n)}</a>`).join('')}<a href="#agenda">Agenda</a><a href="#casas">Matriz africana</a>`;
+const navHTML=()=>`<a href="#inicio">Início</a><a href="#nucleo">O Núcleo</a><a href="#blog">Notícias</a><button type="button" class="navdd" id="btnEixos" aria-expanded="false" aria-controls="eixosDD">Eixos <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><a href="#agenda">Agenda</a><a href="#casas">Matriz africana</a>`;
+const eixosDDHTML=()=>`<p class="dd-t">Eixos de atuação</p><div class="dd-g">${[GERAL,...S.eixos].map(e=>`<a class="dd-i" href="#eixo-${e.id}"><span class="dd-ic" style="color:${e.c};background:color-mix(in srgb,${e.c} 12%,#fff)">${ico(e,22)}</span><span><b>${esc(e.n)}</b><small>${esc(e.d||'')}</small></span></a>`).join('')}</div><a class="dd-all" href="#eixos">Ver todos os eixos →</a>`;
+const ddFechar=()=>{const d=document.getElementById('eixosDD'),b=document.getElementById('btnEixos');if(d)d.classList.remove('open');if(b)b.setAttribute('aria-expanded','false')};
+const ddAbrir=()=>{const d=document.getElementById('eixosDD'),b=document.getElementById('btnEixos');if(!d||!b)return;const w=d.parentElement.getBoundingClientRect(),r=b.getBoundingClientRect(),lg=Math.min(620,window.innerWidth-24);d.style.left=Math.max(12-w.left,Math.min(r.left-w.left,window.innerWidth-lg-12-w.left))+'px';d.style.width=lg+'px';d.classList.add('open');b.setAttribute('aria-expanded','true')};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#btnEixos');if(b){e.preventDefault();const d=document.getElementById('eixosDD');d&&d.classList.contains('open')?ddFechar():ddAbrir();return}if(e.target.closest&&e.target.closest('#eixosDD a')){ddFechar();return}if(!(e.target.closest&&e.target.closest('#eixosDD')))ddFechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ddFechar()});
+window.addEventListener('resize',ddFechar);
 V.inicio=()=>{const F=feed(),top=F[0],lat=F.slice(1,5),s=stats(),f=futuros().slice(0,4);return `
 <section class="band" style="padding-top:28px"><div class="wrap manchete">
  ${top?`<article class="lead"><a href="${top.href}">${capa(top,1)}</a>${kick(top)}<h1 class="hl"><a href="${top.href}">${esc(top.tit)}</a></h1><p class="dek">${resumo(top.txt,220)}</p><p class="meta">${fd(top.d)} · <a href="${top.href}">Leia mais</a></p></article>`:'<p class="mut">Nenhuma publicação ainda.</p>'}
@@ -973,10 +994,10 @@ const entrar=async fn=>{try{const ok=await fn();if(ok!==false&&U.auth!=='ok'){if
 const app=document.getElementById('app');
 const DEF=document.body.dataset.def||'inicio';
 const route=()=>{const pth=location.pathname.replace(/^\/|\.html$|\/$/g,'');let h=location.hash.slice(1)||(LEGAL[pth]?pth:(pth&&!['index','publico','equipe'].includes(pth)?'post-'+pth:DEF));if(h.includes('='))h='equipe';const eq=h==='equipe';document.body.classList.toggle('modo-eq',eq);
- const nv=document.getElementById('nav');if(nv)nv.innerHTML=navHTML();
+ const nv=document.getElementById('nav');if(nv)nv.innerHTML=navHTML();const dd=document.getElementById('eixosDD');if(dd){dd.innerHTML=eixosDDHTML();ddFechar()}
  app.innerHTML=eq?V.equipe():(h.startsWith('eixo-')?V.eixo(h.slice(5)):h.startsWith('post-')?V.post(h.slice(5)):h.startsWith('ativ-')?V.ativ(h.slice(5)):(V[h]||V.inicio)());
  const hd=document.getElementById('hoje');if(hd)hd.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h||(h.startsWith('post-')&&a.getAttribute('href')==='#blog')));drawer()};
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h||(h.startsWith('post-')&&a.getAttribute('href')==='#blog')));const be=document.getElementById('btnEixos');if(be)be.classList.toggle('on',h.startsWith('eixo')||h==='eixos');drawer()};
 const atualizarEquipe=(idade)=>{if(typeof DB==='undefined'||!DB.on||!U.me||U.auth!=='ok'||DB.busy||DB.pend||U.dr||Date.now()-(DB.lastLoad||0)<idade)return;const el=document.activeElement;if(el&&/INPUT|TEXTAREA|SELECT/.test(el.tagName))return;DB.lastLoad=Date.now();carregarEquipe().then(()=>{if(!U.dr)rerender()}).catch(()=>{})};
 setInterval(()=>{if(document.visibilityState==='visible'&&document.body.classList.contains('modo-eq'))atualizarEquipe(60000)},20000);
 const rerender=()=>{const y=window.scrollY;route();window.scrollTo(0,y)};

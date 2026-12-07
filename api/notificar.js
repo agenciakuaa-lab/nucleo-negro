@@ -29,6 +29,14 @@ const assunto = (html, v) => { const m = html.match(/<title>([^<]*)<\/title>/); 
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET' && req.query && req.query.teste === '1' && process.env.RESEND_API_KEY) {
+    // Teste: um e-mail por hora, sempre para o e-mail oficial do Núcleo.
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': 'teste-' + new Date().toISOString().slice(0, 13) },
+      body: JSON.stringify({ from: REMETENTE, to: [RESPONDER], subject: 'Teste de envio da plataforma do Núcleo Negro', html: '<p>Este é um teste de envio da plataforma <b>nucleonegrojeruse.com.br</b>.</p><p>Se você recebeu, os avisos por e-mail estão funcionando.</p>' }) });
+    const j = await r.json().catch(() => ({}));
+    console.log('[notificar] teste', r.status, JSON.stringify(j));
+    res.status(r.ok ? 200 : 502).json({ ok: r.ok, status: r.status, resposta: j }); return;
+  }
   if (req.method === 'GET') { res.status(200).json({ resend: !!process.env.RESEND_API_KEY, supabase: !!process.env.SUPABASE_SERVICE_ROLE_KEY, remetente: REMETENTE }); return; }
   if (req.method !== 'POST') { res.status(405).json({ erro: 'Use POST.' }); return; }
   const SR = process.env.SUPABASE_SERVICE_ROLE_KEY, RK = process.env.RESEND_API_KEY;

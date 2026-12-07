@@ -32,6 +32,10 @@
     {
       "source": "/agenda/:t.ics",
       "destination": "/api/agenda?t=:t"
+    },
+    {
+      "source": "/:slug([a-z0-9]+(?:-[a-z0-9]+)*)",
+      "destination": "/index.html"
     }
   ],
   "crons": [

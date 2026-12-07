@@ -252,7 +252,7 @@ input[type=color]{padding:4px;height:46px}
 <script>
 {
 const K='nnjr-plataforma-v4';
-const GERAL={id:'geral',ic:'circulo',n:'Presença Núcleo Negro',c:'#6a5c54',d:''};
+const GERAL={id:'geral',ic:'circulo',n:'Presença Núcleo Negro',c:'#6a5c54',d:'Agendas, atividades e ações gerais do Núcleo Negro Professora Jeruse Romão nos territórios de Santa Catarina.'};
 const ICONS={casa:['Casa','<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'],folha:['Folha','<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>'],tambor:['Tambor','<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 9l14 7M19 9 5 16"/>'],coracao:['Coração','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],saude:['Saúde','<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'],livro:['Livro','<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>'],maos:['Mãos dadas','<circle cx="7" cy="6" r="2.5"/><circle cx="17" cy="6" r="2.5"/><path d="M3 20v-6a4 4 0 0 1 8 0M13 14a4 4 0 0 1 8 0v6M9 15h6"/>'],circulo:['Círculo','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>']};
 const ico=(e,sz=28)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(ICONS[e.ic]||ICONS.circulo)[1]}</svg>`;
 const TIPOS=['Racismo','Injúria racial','Discriminação racial','Intolerância religiosa','Violência institucional','Outra violação de direitos'];
@@ -542,10 +542,10 @@ V.nucleo=()=>`<section class="band"><div class="wrap split">
 V.eixos=()=>`<section class="band"><div class="wrap"><h1>Eixos prioritários</h1><p class="mut">É fundamental que a população saiba quais são nossas prioridades e quem responde por cada frente.</p>
  <div class="grid g3">${S.eixos.map((e,i)=>{const n=(stats().porE[e.id])||0;return `<a class="card eixo" style="--c:${e.c}" href="#eixo-${e.id}"><span class="num">${i+1}</span><h3>${esc(e.n)}</h3><p class="small" style="margin:0">${esc(e.d)}</p><span class="mut small">Responsáveis: ${esc(respN(e))} · ${n} demanda(s)</span></a>`}).join('')}</div></div></section>`;
 
-V.eixo=id=>{const e=S.eixos.find(x=>x.id===id);if(!e)return V.eixos();const at=feed().filter(x=>ES(x).includes(id)),ag=futuros().filter(a=>a.e===id),dm={length:(stats().porE[id])||0};return `
-<section class="band" style="background:${e.c};color:#fff"><div class="wrap"><p><a href="#eixos" style="color:#fff">← Todos os eixos</a></p><h1>${esc(e.n)}</h1><p style="font-size:19px">${esc(e.d)}</p><p><b>Responsáveis:</b> ${esc(respN(e))}</p></div></section>
+V.eixo=id=>{const e=ALL().find(x=>x.id===id);if(!e)return V.eixos();const at=feed().filter(x=>ES(x).includes(id)),ag=futuros().filter(a=>a.e===id),dm={length:(stats().porE[id])||0};return `
+<section class="band" style="background:${e.c};color:#fff"><div class="wrap"><p><a href="#eixos" style="color:#fff">← Todos os eixos</a></p><h1>${esc(e.n)}</h1><p style="font-size:19px">${esc(e.d)}</p>${respN(e)?`<p><b>Responsáveis:</b> ${esc(respN(e))}</p>`:''}</div></section>
 <section class="band"><div class="wrap split"><div><h2>Notícias</h2><div class="grid g2">${at.map(mini).join('')||'<p class="mut">Ainda não há notícias publicadas neste eixo.</p>'}</div></div>
- <div><div class="side"><h3>Em números</h3><div class="kpis"><div class="kpi" style="--c:${e.c}"><b>${dm.length}</b><span>casos recebidos</span></div><div class="kpi" style="--c:${e.c}"><b>${at.length}</b><span>notícias publicadas</span></div></div></div>
+ <div><div class="side"><h3>Em números</h3><div class="kpis"><div class="kpi" style="--c:${e.c}"><b>${at.length}</b><span>notícias publicadas</span></div></div></div>
  <h3 style="margin-top:24px">Próximas agendas</h3><ul class="agl">${ag.map(agItem).join('')||'<li><div></div><div class="mut">Sem agenda marcada.</div></li>'}</ul></div></div></section>`};
 
 V.agenda=()=>{const f=futuros().filter(a=>U.fe==='todos'||a.e===U.fe),m=feed().slice(0,4);return `
@@ -614,7 +614,7 @@ const kick=it=>`<span class="kicks">${ES(it).map(i=>`<span class="kick" style="-
 const corpoTxt=t=>String(t||'').split(/\n\s*\n/).map(b=>{b=b.trim();if(!b)return '';if(b.startsWith('## '))return `<h2 class="sec" style="margin-top:28px">${esc(b.slice(3))}</h2>`;const L=b.split('\n');if(L.every(l=>l.trim().startsWith('- ')))return `<ul>${L.map(l=>`<li>${esc(l.trim().slice(2))}</li>`).join('')}</ul>`;return `<p>${esc(b)}</p>`}).join('');
 const resumo=(t,n)=>{t=String(t||'').replace(/^## .*$/gm,'').replace(/^- /gm,'').replace(/\s+/g,' ').trim();return esc(t.length>n?t.slice(0,n).replace(/\s\S*$/,'')+'…':t)};
 const mini=it=>`<article class="mini"><a href="${it.href}">${capa(it)}</a><div>${kick(it)}<h3 class="hl"><a href="${it.href}">${esc(it.tit)}</a></h3><p class="meta">${fd(it.d)} · ${it.k==='post'?'Notícia':'Memória de atividade'}</p></div></article>`;
-const navHTML=()=>`<a href="#inicio">Início</a><a href="#nucleo">O Núcleo</a><a href="#blog">Notícias</a>${S.eixos.map(e=>`<a href="#eixo-${e.id}">${esc(e.n)}</a>`).join('')}<a href="#agenda">Agenda</a><a href="#casas">Matriz africana</a>`;
+const navHTML=()=>`<a href="#inicio">Início</a><a href="#nucleo">O Núcleo</a><a href="#blog">Notícias</a>${[GERAL,...S.eixos].map(e=>`<a href="#eixo-${e.id}">${esc(e.n)}</a>`).join('')}<a href="#agenda">Agenda</a><a href="#casas">Matriz africana</a>`;
 V.inicio=()=>{const F=feed(),top=F[0],lat=F.slice(1,5),s=stats(),f=futuros().slice(0,4);return `
 <section class="band" style="padding-top:28px"><div class="wrap manchete">
  ${top?`<article class="lead"><a href="${top.href}">${capa(top,1)}</a>${kick(top)}<h1 class="hl"><a href="${top.href}">${esc(top.tit)}</a></h1><p class="dek">${resumo(top.txt,220)}</p><p class="meta">${fd(top.d)} · <a href="${top.href}">Leia mais</a></p></article>`:'<p class="mut">Nenhuma publicação ainda.</p>'}

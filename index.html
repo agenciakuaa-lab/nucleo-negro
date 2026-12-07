@@ -684,7 +684,7 @@ TB.mail=()=>({rows:()=>S.mail,cols:[{l:'Data',f:m=>fd(m.d)+' '+m.hr},{l:'Eixo',f
 /* ---------- área interna ---------- */
 const TABS=[['geral','Visão geral'],['agenda','Agendas'],['ativ','Atividades'],['den','Denúncias'],['part','Participação'],['casas','Casas de matriz africana'],['rel','Histórico de relatórios'],['blog','Blog: publicar artigos'],['eixos','Eixos e responsáveis'],['users','Usuários e e-mails'],['api','Integrações e APIs'],['prompts','Prompts da IA']];
 const passadas=()=>S.ag.filter(a=>a.d<hoje()&&a.st!=='Solicitada'&&!S.at.some(t=>t.ag===a.id)&&escopo(a)).sort((a,b)=>b.d.localeCompare(a.d));
-V.equipe=()=>{if(typeof DB!=='undefined'&&DB.on&&(!U.me||(U.auth&&U.auth!=='ok')))return telaLogin();const m=me();if(!m)return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Área da equipe</h1><p class="mut">Acesso restrito a integrantes e colaboradores autorizados.</p>
+V.equipe=()=>{if(PROD&&!sb)return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Área da equipe</h1><p>Não foi possível carregar o sistema de login. Atualize a página em alguns instantes.</p></div></section>`;if(typeof DB!=='undefined'&&DB.on&&(!U.me||(U.auth&&U.auth!=='ok')))return telaLogin();const m=me();if(!m)return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Área da equipe</h1><p class="mut">Acesso restrito a integrantes e colaboradores autorizados.</p>
  <form id="flog"><label for="lu">Entrar como</label>${sel('lu',S.us.map(u=>[u.id,`${u.nm} · ${u.pf}`]),'u0')}<label for="ls">Senha</label><input id="ls" name="ls" type="password" value="demonstracao" required><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Entrar</button></div></form>
  <p class="note">Protótipo: qualquer senha entra. Entre com perfis diferentes para ver os níveis de acesso: o responsável de eixo só vê as demandas do próprio eixo e o colaborador não vê contatos nem endereços.</p></div></section>`;
  const ct={den:S.den.filter(d=>d.st==='Recebida'&&escopo(d)).length,agenda:S.ag.filter(a=>a.st==='Solicitada').length,ativ:passadas().length,part:S.pa.filter(p=>(p.st||'Novo')==='Novo'&&escopo(p)).length};
@@ -814,6 +814,7 @@ const balanco=async k=>{const h=hoje(),ym=h.slice(0,7),f=x=>k==='geral'||x.d.sli
 const SB_URL='https://cbqgmzjnrzhkyqrheopp.supabase.co',SB_KEY='sb_publishable_HLLhHzHm_8ZYaMrhys4zWQ_xamHWoSm';
 const H0=location.hash;
 const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
+const PROD=/(^|\.)nucleonegrojeruse\.com\.br$|\.vercel\.app$/.test(location.hostname);
 const DB={on:false,snap:null,busy:false,pend:false,fotos:{}};
 if(/type=(invite|recovery|signup|magiclink)/.test(H0))U.auth='senha';
 const capaUrl=p=>p?(/^https?:|^data:/.test(p)?p:`${SB_URL}/storage/v1/object/public/capas-blog/${p}`):'';
@@ -830,10 +831,10 @@ const q=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
 const carregarPublico=async()=>{
  const [ex,rp,ar,ag,st]=await Promise.all([
   q(sb.from('eixos').select('*').order('ordem')),
-  q(sb.from('responsaveis_publico').select('*').order('ordem')),
+  q(sb.from('responsaveis_publico').select('*').order('ordem')).catch(()=>[]),
   q(sb.from('artigos').select('*').eq('publicado',true).order('data',{ascending:false})),
   q(sb.from('agendas').select('*').order('data')),
-  q(sb.rpc('estatisticas_publicas'))]);
+  q(sb.rpc('estatisticas_publicas')).catch(()=>({}))]);
  S.eixos=ex.filter(e=>e.id!=='geral'&&e.ativo!==false).map(e=>({id:e.id,n:e.nome,c:e.cor,ic:e.icone,d:e.descricao||'',resp:[]}));
  S.respPub={};rp.forEach(r=>(S.respPub[r.eixo_id]=S.respPub[r.eixo_id]||[]).push(r.nome));
  S.rel=ar.map(relDe);S.ag=ag.map(agDe);S._pub=st;
@@ -1056,9 +1057,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return
 if(sb){sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){U.auth='senha';location.hash='equipe';rerender()}});
  Promise.race([carregarPublico(),new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),8000))])
   .then(async()=>{if(U.auth==='senha')return;const {data}=await sb.auth.getSession();if(data.session){try{await posLogin()}catch(e){}}})
-  .catch(e=>{console.warn('Banco indisponível, usando dados de demonstração.',e);DB.on=false})
+  .catch(e=>{console.warn('Banco indisponível.',e);if(PROD){S.rel=[];S.ag=[];S.den=[];S.pa=[];S.ca=[];S.at=[];S.us=[];S.mail=[];S._pub={};S.respPub={};DB.on=true}else DB.on=false})
   .finally(()=>route())}
-else route();
+else{if(PROD){S.rel=[];S.ag=[];S.den=[];S.pa=[];S.ca=[];S.at=[];S.us=[];S._pub={}}route()}
 }
 
 </script>

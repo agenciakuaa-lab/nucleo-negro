@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /equipe
+
+Sitemap: https://nucleonegrojeruse.com.br/sitemap.xml

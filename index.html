@@ -828,8 +828,8 @@ const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createC
 const PROD=/(^|\.)nucleonegrojeruse\.com\.br$|\.vercel\.app$/.test(location.hostname);
 const DB={on:false,snap:null,busy:false,pend:false,fotos:{}};
 if(/type=(invite|recovery|signup|magiclink)/.test(H0))U.auth='senha';
-const capaUrl=p=>p?(/^https?:|^data:/.test(p)?p:`${SB_URL}/storage/v1/object/public/capas-blog/${p}`):'';
-const capaPath=u=>{if(!u||u.startsWith('data:'))return null;const m=u.match(/\/capas-blog\/(.+)$/);return m?m[1]:null};
+const capaUrl=p=>p?(/^https?:|^data:/.test(p)?p:/^r\d+\.jpg$/.test(p)?`https://nucleonegrojeruse.com.br/capas/${p}`:`${SB_URL}/storage/v1/object/public/capas-blog/${p}`):'';
+const capaPath=u=>{if(!u||u.startsWith('data:'))return null;const m=u.match(/\/capas-blog\/(.+)$/)||u.match(/\/capas\/(r\d+\.jpg)$/);return m?m[1]:null};
 const dia=t=>t?ymd(new Date(t)):'';
 const horaDe=t=>{if(!t)return '';const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const nid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():uid();

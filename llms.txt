@@ -28,7 +28,6 @@ O Núcleo Negro Professora Jeruse Romão é o núcleo de enfrentamento ao racism
 - Mapeamento das casas de religiões de matriz africana , voluntário e com localização protegida.
 - Agenda pública de audiências, visitas e atividades.
 - Notícias sobre as atividades e os resultados de cada frente.
-- Transparência: painel com atendimentos, encaminhamentos e municípios alcançados.
  
 ## Como funciona
  - Relate: a pessoa descreve o ocorrido no site, com ou sem identificação.

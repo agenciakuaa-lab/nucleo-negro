@@ -64,7 +64,8 @@ Situações possíveis de cada integração: `Não configurada`, `Em teste`, `At
 - **Quando envia:**
   - Denúncia nova: para administradores e responsáveis do eixo. **O e-mail não traz o relato**, só protocolo, tipo, município e link para o painel.
   - Denúncia identificada: confirmação ao denunciante com o protocolo, se ele deixou e-mail.
-  - Novo contato em Participe e nova casa cadastrada: para administradores e responsáveis do eixo.
+  - Novo contato em Participe: para administradores e responsáveis do eixo.
+  - Nova casa cadastrada: para administradores e responsáveis de Povos tradicionais, com todos os dados do formulário (nome, tradição, liderança, WhatsApp, e-mail, município, endereço, visibilidade e relato), marcado como confidencial.
   - Mudança de situação marcada como pública: aviso ao denunciante, se deixou e-mail.
 - **Destinatários:** usuários com "Receber e-mails" ligado e e-mail cadastrado. Administradores recebem tudo; responsáveis, só os seus eixos.
 - **Se falhar:** vai para a fila de envios e segue as regras gerais de nova tentativa.

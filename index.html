@@ -242,6 +242,7 @@ input[type=color]{padding:4px;height:46px}
 <div id="dr"></div><div id="md"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
 const K='nnjr-plataforma-v4';
@@ -262,7 +263,7 @@ const addD=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m
 const fd=s=>{if(!s)return '';const[y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid=()=>Math.random().toString(36).slice(2,9);
+const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Math.random().toString(36).slice(2,9);
 
 const seed=()=>({v:4,seq:8,cfg:{key:'',model:'gemini-2.5-flash'},
  us:[
@@ -473,7 +474,7 @@ if(S.api){APIS0().forEach(a=>{const x=S.api.find(y=>y.id===a.id);if(!x)S.api.pus
 if(!S.prompts)S.prompts=PROMPTS0();
 if(!S.cal)S.cal=[1,2,3,4].map(n=>({id:'cal'+n,nm:'Calendário '+n,cid:'',fil:'todos',dir:'Núcleo → Google',st:'Não configurado',ult:''}));
 if(!S.api){S.api=APIS0();const g=S.api.find(a=>a.id==='gemini');if(g&&S.cfg&&S.cfg.key){g.key=S.cfg.key;g.st='Em teste'}}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=()=>{if(typeof DB!=='undefined'&&DB.on){if(U.me)salvarBanco();return}try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const U={me:null,tab:'geral',ok:null,fotos:{},f:{},per:{},dr:null,ask:null,q:'',fe:'todos'};
 const toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2800)};
 
@@ -482,14 +483,16 @@ const ex=id=>ALL().find(e=>e.id===id)||GERAL;
 const usr=id=>S.us.find(u=>u.id===id);
 const me=()=>usr(U.me);
 const RS=e=>Array.isArray(e.resp)?e.resp:(e.resp?[e.resp]:[]);
-const respN=e=>{const n=RS(e).map(usr).filter(Boolean).map(u=>u.nm);return n.length?(n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:n[0]):'A definir'};
+const nomesJ=n=>n.length?(n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:n[0]):'A definir';
+const respN=e=>{if(S.respPub&&!U.me)return nomesJ(S.respPub[e.id]||[]);return nomesJ(RS(e).map(usr).filter(Boolean).map(u=>u.nm))};
 const isAdm=()=>me()?.pf==='Administrador';
 const meusEixos=()=>S.eixos.filter(e=>RS(e).includes(U.me)).map(e=>e.id);
 const escopo=r=>me()?.pf!=='Responsável de eixo'||meusEixos().includes(r.e);
 const classif=t=>{t=(t||'').toLowerCase();let best='geral',bs=0;for(const k in KW){if(!S.eixos.some(e=>e.id===k))continue;const s=KW[k].filter(w=>t.includes(w)).length;if(s>bs){bs=s;best=k}}return best};
 const notify=(eid,ass)=>{const para=S.us.filter(u=>u.mail&&u.em&&(u.pf==='Administrador'||S.eixos.some(e=>e.id===eid&&RS(e).includes(u.id)))).map(u=>u.em);S.mail.unshift({id:uid(),d:hoje(),hr:hora(),e:eid,para:para.join(', ')||'ninguém configurado',ass})};
 
-const stats=()=>{const D=S.den,c=s=>D.filter(d=>d.st===s).length;
+const stats=()=>{if(typeof DB!=='undefined'&&DB.on&&!U.me&&S._pub){const p=S._pub;return {total:p.casos||0,rec:p.recebidas||0,acomp:p.em_acompanhamento||0,enc:p.encaminhadas||0,conc:p.concluidas||0,ativ:0,agr:p.agendas_realizadas||0,mun:Object.keys(p.por_municipio||{}).length,porE:p.por_eixo||{},porM:p.por_municipio||{}}}
+ const D=S.den,c=s=>D.filter(d=>d.st===s).length;
  const mun=new Set([...D.map(d=>d.m),...S.at.map(a=>a.m),...S.pa.map(p=>p.m),...S.ca.map(x=>x.m)].filter(m=>m!=='Outro município'&&m!=='Online'));
  const porE={};ALL().forEach(e=>porE[e.id]=0);D.forEach(d=>porE[d.e]=(porE[d.e]||0)+1);S.pa.forEach(p=>porE[p.e]=(porE[p.e]||0)+1);
  const porM={};D.forEach(d=>porM[d.m]=(porM[d.m]||0)+1);S.at.forEach(a=>porM[a.m]=(porM[a.m]||0)+1);
@@ -528,9 +531,9 @@ V.nucleo=()=>`<section class="band"><div class="wrap split">
  <div class="side"><h3>Composição</h3><table class="stack"><thead><tr><th>Frente</th><th>Responsáveis</th></tr></thead><tbody>${S.eixos.map(e=>`<tr><td data-l="Frente">${esc(e.n)}</td><td data-l="Responsáveis">${esc(respN(e))}</td></tr>`).join('')}</tbody></table>${amostra}</div></div></section>`;
 
 V.eixos=()=>`<section class="band"><div class="wrap"><h1>Eixos prioritários</h1><p class="mut">É fundamental que a população saiba quais são nossas prioridades e quem responde por cada frente.</p>
- <div class="grid g3">${S.eixos.map((e,i)=>{const n=S.den.filter(d=>d.e===e.id).length+S.pa.filter(p=>p.e===e.id).length;return `<a class="card eixo" style="--c:${e.c}" href="#eixo-${e.id}"><span class="num">${i+1}</span><h3>${esc(e.n)}</h3><p class="small" style="margin:0">${esc(e.d)}</p><span class="mut small">Responsáveis: ${esc(respN(e))} · ${n} demanda(s)</span></a>`}).join('')}</div></div></section>`;
+ <div class="grid g3">${S.eixos.map((e,i)=>{const n=(stats().porE[e.id])||0;return `<a class="card eixo" style="--c:${e.c}" href="#eixo-${e.id}"><span class="num">${i+1}</span><h3>${esc(e.n)}</h3><p class="small" style="margin:0">${esc(e.d)}</p><span class="mut small">Responsáveis: ${esc(respN(e))} · ${n} demanda(s)</span></a>`}).join('')}</div></div></section>`;
 
-V.eixo=id=>{const e=S.eixos.find(x=>x.id===id);if(!e)return V.eixos();const at=feed().filter(x=>ES(x).includes(id)),ag=futuros().filter(a=>a.e===id),dm=S.den.filter(d=>d.e===id);return `
+V.eixo=id=>{const e=S.eixos.find(x=>x.id===id);if(!e)return V.eixos();const at=feed().filter(x=>ES(x).includes(id)),ag=futuros().filter(a=>a.e===id),dm={length:(stats().porE[id])||0};return `
 <section class="band" style="background:${e.c};color:#fff"><div class="wrap"><p><a href="#eixos" style="color:#fff">← Todos os eixos</a></p><h1>${esc(e.n)}</h1><p style="font-size:19px">${esc(e.d)}</p><p><b>Responsáveis:</b> ${esc(respN(e))}</p></div></section>
 <section class="band"><div class="wrap split"><div><h2>Notícias</h2><div class="grid g2">${at.map(mini).join('')||'<p class="mut">Ainda não há notícias publicadas neste eixo.</p>'}</div></div>
  <div><div class="side"><h3>Em números</h3><div class="kpis"><div class="kpi" style="--c:${e.c}"><b>${dm.length}</b><span>casos recebidos</span></div><div class="kpi" style="--c:${e.c}"><b>${at.length}</b><span>notícias publicadas</span></div></div></div>
@@ -555,7 +558,7 @@ V.denuncia=()=>U.ok&&U.ok.k==='den'?`<section class="band"><div class="wrap form
  <aside class="side"><h3>Como cuidamos da sua denúncia</h3><ul class="hist"><li>Você recebe um número de protocolo.</li><li>A equipe faz a triagem e classifica o caso por eixo.</li><li>Registramos providências e encaminhamentos a órgãos como Defensoria e Ministério Público.</li><li>Você acompanha o andamento pelo protocolo.</li></ul>
  <p class="note">Seu relato só é visto pela equipe autorizada. Nos números públicos, nenhum dado identifica você.</p><p><b>Emergência:</b> 190 · <b>Direitos Humanos:</b> Disque 100</p></aside></div></section>`;
 
-V.acompanhar=()=>{const p=(U.q||'').trim().toUpperCase(),d=p?S.den.find(x=>x.p===p):null;return `
+V.acompanhar=()=>{const p=(U.q||'').trim().toUpperCase(),d=p?((typeof DB!=='undefined'&&DB.on)?U.protoRes:S.den.find(x=>x.p===p)):null;return `
 <section class="band"><div class="wrap formcard"><h1>Acompanhar denúncia</h1><form id="facomp"><label for="q">Número de protocolo</label><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="q" name="q" value="${esc(U.q||'')}" placeholder="NNJR-2026-0001" style="flex:1 1 220px"><button class="btn" type="submit">Consultar</button></div></form>
  ${p?(d?`<div class="card" style="margin-top:20px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h3>${esc(d.p)}</h3>${stc(d.st)}</div><p class="mut small">${esc(d.tp)} · ${esc(d.m)} · registrada em ${fd(d.d)}</p><ul class="hist">${d.h.filter(h=>h.pub).map(h=>`<li><b>${fd(h.d)}</b> · ${esc(h.t)}</li>`).join('')}</ul></div>`:`<p class="note">Protocolo não encontrado. Confira o número digitado.</p>`):`<p class="note">Experimente o protocolo de exemplo NNJR-2026-0002.</p>`}</div></section>`};
 
@@ -583,7 +586,7 @@ V.casas=()=>U.ok&&U.ok.k==='ca'?`<section class="band"><div class="wrap formcard
 V.transparencia=()=>{const s=stats(),pe=ALL().map(e=>({n:e.n,v:s.porE[e.id]||0,c:e.c})),mx=Math.max(1,...pe.map(r=>r.v)),pm=Object.entries(s.porM).sort((a,b)=>b[1]-a[1]).map(([n,v])=>({n,v,c:'var(--terra)'}));return `
 <section class="band"><div class="wrap"><h1>Transparência e prestação de contas</h1><p class="mut">${s.total} casos recebidos, ${s.conc+s.enc} já concluídos ou encaminhados a outras instituições. Dados consolidados, sem identificar pessoas atendidas.</p>
  <div class="kpis" style="margin:24px 0"><div class="kpi"><b>${s.total}</b><span>atendimentos realizados</span></div><div class="kpi" style="--c:var(--sun)"><b>${s.acomp+s.rec}</b><span>casos em acompanhamento</span></div><div class="kpi" style="--c:#173d73"><b>${s.enc}</b><span>encaminhados a outras instituições</span></div><div class="kpi" style="--c:#2f6b3f"><b>${s.conc}</b><span>com atendimento concluído</span></div><div class="kpi" style="--c:#8a5a1c"><b>${s.agr}</b><span>agendas realizadas</span></div><div class="kpi" style="--c:#0e6f7c"><b>${s.mun}</b><span>municípios alcançados</span></div></div>
- <div class="grid g2"><div class="card"><h3>Demandas recebidas por eixo</h3>${barras(pe,mx)}</div><div class="card"><h3>Situação dos casos</h3>${barras(STD.map((n,i)=>({n,v:S.den.filter(d=>d.st===n).length,c:['#c9a227','#b83a1b','#173d73','#2f6b3f'][i]})),Math.max(1,s.total))}</div>
+ <div class="grid g2"><div class="card"><h3>Demandas recebidas por eixo</h3>${barras(pe,mx)}</div><div class="card"><h3>Situação dos casos</h3>${barras(STD.map((n,i)=>({n,v:[s.rec,s.acomp,s.enc,s.conc][i],c:['#c9a227','#b83a1b','#173d73','#2f6b3f'][i]})),Math.max(1,s.total))}</div>
  <div class="card"><h3>Municípios e territórios alcançados</h3>${barras(pm,Math.max(1,...pm.map(r=>r.v)))}</div>
  <div class="card cta"><h3>Observatório da População Negra em SC</h3><p>Com o tempo, estes dados formam uma série histórica sobre racismo, racismo religioso, violações de direitos e demandas territoriais, para orientar políticas públicas.</p><p class="small">Próxima etapa do projeto.</p></div></div>${amostra}</div></section>`};
 
@@ -614,7 +617,7 @@ V.inicio=()=>{const F=feed(),top=F[0],lat=F.slice(1,5),s=stats(),f=futuros().sli
 V.blog=()=>{const F=feed();return `<section class="band"><div class="wrap"><h1 class="hl">Notícias</h1><p class="mut">Publicações do Núcleo Negro Professora Jeruse Romão.</p>
  <div class="filt" role="group" aria-label="Filtrar por eixo"><button data-a="fe" data-v="todos" class="${U.fe==='todos'?'on':''}">Todas</button>${ALL().map(e=>`<button data-a="fe" data-v="${e.id}" class="${U.fe===e.id?'on':''}">${esc(e.n)}</button>`).join('')}</div>
  <div class="lista">${F.filter(x=>U.fe==='todos'||ES(x).includes(U.fe)).map(it=>`<article class="row"><a href="${it.href}">${capa(it)}</a><div>${kick(it)}<h2 class="hl"><a href="${it.href}">${esc(it.tit)}</a></h2><p>${resumo(it.txt,200)}</p><p class="meta">${fd(it.d)} · ${it.k==='post'?'Notícia':'Memória de atividade'}</p></div></article>`).join('')||'<p class="mut">Nada publicado neste filtro.</p>'}</div></div></section>`};
-V.post=id=>{const r=S.rel.find(x=>x.id===id&&x.blog);if(!r)return V.blog();const it={k:'post',id:r.id,e:ES(r)[0],es:ES(r),img:r.img};return `<section class="band"><article class="wrap post">${kick(it)}<h1 class="hl">${esc(r.tit)}</h1>${r.sub?`<p class="dek">${esc(r.sub)}</p>`:''}<p class="meta">${fd(r.d)}${r.loc?' · '+esc(r.loc):''} · Núcleo Negro Professora Jeruse Romão</p>${capa(it,1)}${CAP[r.id]?`<p class="meta" style="margin:-12px 0 22px">${esc(CAP[r.id])} Foto: Núcleo Negro Professora Jeruse Romão.</p>`:''}${corpoTxt(r.txt)}<p><a href="#blog">← Voltar para notícias</a></p></article></section>`};
+V.post=id=>{const r=S.rel.find(x=>x.id===id&&x.blog);if(!r)return V.blog();const it={k:'post',id:r.id,e:ES(r)[0],es:ES(r),img:r.img};return `<section class="band"><article class="wrap post">${kick(it)}<h1 class="hl">${esc(r.tit)}</h1>${r.sub?`<p class="dek">${esc(r.sub)}</p>`:''}<p class="meta">${fd(r.d)}${r.loc?' · '+esc(r.loc):''} · Núcleo Negro Professora Jeruse Romão</p>${capa(it,1)}${(r.cap||CAP[r.id])?`<p class="meta" style="margin:-12px 0 22px">${esc(r.cap||(CAP[r.id]+' Foto: Núcleo Negro Professora Jeruse Romão.'))}</p>`:''}${corpoTxt(r.txt)}<p><a href="#blog">← Voltar para notícias</a></p></article></section>`};
 V.ativ=id=>{const t=S.at.find(x=>x.id===id);if(!t)return V.blog();const it={k:'at',id:t.id,e:t.e};return `<section class="band"><article class="wrap post">${kick(it)}<h1 class="hl">${esc(t.t)}</h1><p class="meta">${fd(t.d)} · ${esc(t.m)} · Memória de atividade</p>${capa(it,1)}<p>${esc(t.x)}</p>${t.rs?`<h2 class="sec">Resultados</h2><p>${esc(t.rs)}</p>`:''}${fotosDe(t)}<p style="margin-top:20px"><a href="#agenda">← Agenda e atividades</a></p></article></section>`};
 
 /* ---------- listas com filtros ---------- */
@@ -681,7 +684,7 @@ TB.mail=()=>({rows:()=>S.mail,cols:[{l:'Data',f:m=>fd(m.d)+' '+m.hr},{l:'Eixo',f
 /* ---------- área interna ---------- */
 const TABS=[['geral','Visão geral'],['agenda','Agendas'],['ativ','Atividades'],['den','Denúncias'],['part','Participação'],['casas','Casas de matriz africana'],['rel','Histórico de relatórios'],['blog','Blog: publicar artigos'],['eixos','Eixos e responsáveis'],['users','Usuários e e-mails'],['api','Integrações e APIs'],['prompts','Prompts da IA']];
 const passadas=()=>S.ag.filter(a=>a.d<hoje()&&a.st!=='Solicitada'&&!S.at.some(t=>t.ag===a.id)&&escopo(a)).sort((a,b)=>b.d.localeCompare(a.d));
-V.equipe=()=>{const m=me();if(!m)return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Área da equipe</h1><p class="mut">Acesso restrito a integrantes e colaboradores autorizados.</p>
+V.equipe=()=>{if(typeof DB!=='undefined'&&DB.on&&(!U.me||(U.auth&&U.auth!=='ok')))return telaLogin();const m=me();if(!m)return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Área da equipe</h1><p class="mut">Acesso restrito a integrantes e colaboradores autorizados.</p>
  <form id="flog"><label for="lu">Entrar como</label>${sel('lu',S.us.map(u=>[u.id,`${u.nm} · ${u.pf}`]),'u0')}<label for="ls">Senha</label><input id="ls" name="ls" type="password" value="demonstracao" required><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Entrar</button></div></form>
  <p class="note">Protótipo: qualquer senha entra. Entre com perfis diferentes para ver os níveis de acesso: o responsável de eixo só vê as demandas do próprio eixo e o colaborador não vê contatos nem endereços.</p></div></section>`;
  const ct={den:S.den.filter(d=>d.st==='Recebida'&&escopo(d)).length,agenda:S.ag.filter(a=>a.st==='Solicitada').length,ativ:passadas().length,part:S.pa.filter(p=>(p.st||'Novo')==='Novo'&&escopo(p)).length};
@@ -712,7 +715,7 @@ T.rel=()=>`<div class="head"><h1>Histórico de relatórios</h1><div class="btns"
  ${(()=>{const g=S.api.find(a=>a.id==='gemini'),on=g&&apiOn(g);return `<p class="note" style="margin:14px 0">${on?'IA conectada: os resumos usam o Google Gemini.':'IA ainda não conectada: os resumos são gerados por regras.'} A chave e o modelo ficam em Integrações e APIs.${isAdm()?' <button class="btn sm ghost" data-a="tab" data-v="api">Abrir Integrações e APIs</button>':''}</p>`})()}${lista('rel')}`;
 T.blog=()=>{const p=S.rel.filter(r=>r.blog).length,rs=S.rel.filter(r=>ehArt(r)&&!r.blog).length;return `<div class="head"><div><h1>Blog: publicar artigos</h1><p class="mut" style="margin:0">${p} publicado(s) no site · ${rs} rascunho(s)</p></div><button class="btn" data-a="ver" data-v="rel:novo">Novo artigo</button></div>
  <p class="note">Escreva o artigo, anexe a foto de capa e marque "Publicar no site". Rascunhos ficam só aqui. Relatórios do histórico também podem ser enviados para cá.</p>${lista('blog')}`};
-T.eixos=()=>`<div class="head"><h1>Eixos e responsáveis</h1><button class="btn" data-a="ver" data-v="eixo:novo">Novo eixo</button></div><p class="mut">Cada eixo pode ter mais de um responsável; todos recebem por e-mail as demandas do eixo. Cadastre pessoas em "Usuários e e-mails".</p>${lista('eixos')}<p class="btns" style="margin-top:18px"><button class="btn sm ghost" data-a="reset">Restaurar dados de exemplo</button></p>`;
+T.eixos=()=>`<div class="head"><h1>Eixos e responsáveis</h1><button class="btn" data-a="ver" data-v="eixo:novo">Novo eixo</button></div><p class="mut">Cada eixo pode ter mais de um responsável; todos recebem por e-mail as demandas do eixo. Cadastre pessoas em "Usuários e e-mails".</p>${lista('eixos')}<p class="btns" style="margin-top:18px"><button class="btn sm ghost" data-a="reset">Restaurar dados de exemplo</button></p>`.replace(/<p class="btns" style="margin-top:18px"><button class="btn sm ghost" data-a="reset">Restaurar dados de exemplo<\/button><\/p>/,DB.on?'':'$&');
 T.api=()=>{const G=S.api.filter(a=>a.g),gm=S.api.find(a=>a.id==='gemini'),falta=G.filter(a=>!apiOn(a)).length,on=S.api.filter(apiOn).length;return `<div class="head"><div><h1>Integrações e APIs</h1><p class="mut" style="margin:0">${on} de ${S.api.length} conectadas. Na versão final as chaves ficam criptografadas no servidor e nunca voltam para a tela. No protótipo, ficam só neste navegador.</p></div><div class="btns"><button class="btn sm ghost" data-a="apitestall">Testar todas</button><button class="btn sm" data-a="ver" data-v="api:novo">Nova integração</button></div></div>
  <div style="margin-top:18px">${gm?apiCard(gm,1):''}</div>
  ${(()=>{const g=S.api.find(a=>a.id==='gcal');const cr=g&&apiOn(g),n=S.cal.filter(c=>c.cid).length;return `<section class="ic${cr&&n===S.cal.length?' on':''}" style="margin-top:16px"><div class="ich"><h3>Google Calendar · ${S.cal.length} calendários</h3><span class="${cr?'ok':'off'}">${cr?`${n} de ${S.cal.length} configurados`:'Credencial não conectada'}</span></div>
@@ -750,7 +753,7 @@ DR.at=(id,x)=>{const novo=id==='novo',t=novo?null:S.at.find(a=>a.id===id),g=x?S.
  <label for="tf">Fotos e vídeos</label><input id="tf" name="tf" type="file" multiple accept="image/*,video/*">${t?fotosDe(t):''}
  <div class="btns" style="margin-top:18px"><button class="btn" type="submit">Salvar e publicar</button>${t?`<button type="button" class="btn ghost" data-a="iaat" data-v="${t.id}">Resumir com IA</button>`:''}</div></form>`]};
 DR.eixo=id=>{const novo=id==='novo',e=novo?{n:'',c:'#9c4a2a',ic:'livro',d:'',resp:[]}:S.eixos.find(x=>x.id===id);if(!e)return null;return [novo?'Novo eixo':'Editar eixo',`<form id="feixo" data-id="${novo?'':e.id}"><label for="xn">Nome do eixo *</label><input id="xn" name="xn" value="${esc(e.n)}" required><div class="row2"><div><label for="xc">Cor</label><input id="xc" name="xc" type="color" value="${esc(e.c)}"></div></div><label>Responsáveis</label>${S.us.filter(u=>u.pf!=='Colaborador').map(u=>`<label class="chk" style="font-weight:600;margin:8px 0"><input type="checkbox" name="xr" value="${u.id}"${RS(e).includes(u.id)?' checked':''}> ${esc(u.nm)} <span class="mut small">${esc(u.pf)}</span></label>`).join('')}<label for="xi">Ícone</label>${sel('xi',Object.entries(ICONS).map(([k,v])=>[k,v[0]]),e.ic||'circulo')}<label for="xd">Descrição pública</label><textarea id="xd" name="xd">${esc(e.d)}</textarea><p class="note">O eixo aparece no site, nos formulários e nos filtros assim que for salvo.</p><div class="btns"><button class="btn" type="submit">Salvar eixo</button>${novo?'':`<button type="button" class="btn ghost" data-a="eixodel" data-v="${e.id}">Excluir</button>`}</div></form>`]};
-DR.user=id=>{const novo=id==='novo',u=novo?{nm:'',em:'',tel:'',pf:'Responsável de eixo',mail:true}:usr(id);if(!u)return null;return [novo?'Novo usuário':u.nm,`<form id="fuser" data-id="${novo?'':u.id}"><label for="un">Nome *</label><input id="un" name="un" value="${esc(u.nm)}" required><div class="row2"><div><label for="ue">E-mail</label><input id="ue" name="ue" type="email" value="${esc(u.em)}" placeholder="Sem e-mail não recebe notificações"></div><div><label for="ut">Telefone</label><input id="ut" name="ut" value="${esc(u.tel)}"></div></div><label for="up">Perfil de acesso</label>${sel('up',PERFIS,u.pf)}
+DR.user=id=>{if(id==='novo'&&DB.on)return ['Novo usuário',`<p>Para dar acesso a uma pessoa nova:</p><ol><li>No Supabase, abra <b>Authentication → Users → Invite user</b> e envie o convite para o e-mail dela.</li><li>Ela recebe o e-mail, clica no link e cria a senha.</li><li>Ela aparece aqui como Colaborador. Clique no nome dela para trocar o perfil e os eixos.</li></ol><p class="note">Convites só podem ser criados pelo painel do Supabase, que tem a chave de administração.</p>`];const novo=id==='novo',u=novo?{nm:'',em:'',tel:'',pf:'Responsável de eixo',mail:true}:usr(id);if(!u)return null;return [novo?'Novo usuário':u.nm,`<form id="fuser" data-id="${novo?'':u.id}"><label for="un">Nome *</label><input id="un" name="un" value="${esc(u.nm)}" required><div class="row2"><div><label for="ue">E-mail</label><input id="ue" name="ue" type="email" value="${esc(u.em)}" placeholder="Sem e-mail não recebe notificações"></div><div><label for="ut">Telefone</label><input id="ut" name="ut" value="${esc(u.tel)}"></div></div><label for="up">Perfil de acesso</label>${sel('up',PERFIS,u.pf)}
  <label>Responsável pelos eixos</label>${S.eixos.map(e=>`<label class="chk" style="font-weight:600;margin:8px 0"><input type="checkbox" name="ux" value="${e.id}"${!novo&&RS(e).includes(u.id)?' checked':''}> <span class="sw" style="background:${e.c}"></span>${esc(e.n)}${RS(e).filter(i=>i!==u.id).length?` <span class="mut small">(também: ${esc(RS(e).filter(i=>i!==u.id).map(i=>usr(i)?.nm||'').join(', '))})</span>`:''}</label>`).join('')}
  <label class="chk"><input type="checkbox" name="um"${u.mail?' checked':''}> Receber e-mails de notificação</label><p class="note">Administradores recebem tudo. Responsáveis recebem só o que for dos seus eixos.</p><div class="btns"><button class="btn" type="submit">Salvar usuário</button>${novo?'':`<button type="button" class="btn ghost" data-a="userdel" data-v="${u.id}">Excluir</button>`}</div></form>`]};
 DR.api=id=>{const novo=id==='novo',a=novo?{id:'',nm:'',cat:'',uso:'',st:'Não configurada',doc:'',et:1,v:{}}:S.api.find(x=>x.id===id);if(!a)return null;const v=novo?{}:av(a),F=apf(a);
@@ -807,10 +810,132 @@ const balanco=async k=>{const h=hoje(),ym=h.slice(0,7),f=x=>k==='geral'||x.d.sli
  toast('Gerando balanço…');try{const p=splitTit(await iaRun('balanco_mensal',{periodo:per,dados:JSON.stringify(dados,null,1)}),tit);tit=p.tit;sub=p.sub;out=p.txt;fonte='Gemini'}catch(e){}
  const r={id:uid(),d:h,o:'Balanço',e:'geral',at:'',tit,sub,txt:out,fonte,blog:false};S.rel.unshift(r);save();toast('Balanço salvo no histórico');U.dr={t:'rel',id:r.id};rerender()};
 
+/* ---------- Supabase ---------- */
+const SB_URL='https://cbqgmzjnrzhkyqrheopp.supabase.co',SB_KEY='sb_publishable_HLLhHzHm_8ZYaMrhys4zWQ_xamHWoSm';
+const H0=location.hash;
+const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
+const DB={on:false,snap:null,busy:false,pend:false,fotos:{}};
+if(/type=(invite|recovery|signup|magiclink)/.test(H0))U.auth='senha';
+const capaUrl=p=>p?(/^https?:|^data:/.test(p)?p:`${SB_URL}/storage/v1/object/public/capas-blog/${p}`):'';
+const capaPath=u=>{if(!u||u.startsWith('data:'))return null;const m=u.match(/\/capas-blog\/(.+)$/);return m?m[1]:null};
+const dia=t=>t?ymd(new Date(t)):'';
+const horaDe=t=>{if(!t)return '';const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const nid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():uid();
+const SEC_K='nnjr-segredos';
+const secLer=()=>{try{return JSON.parse(localStorage.getItem(SEC_K))||{}}catch(e){return {}}};
+const secGravar=o=>{try{localStorage.setItem(SEC_K,JSON.stringify(o))}catch(e){}};
+const q=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
+
+/* site público */
+const carregarPublico=async()=>{
+ const [ex,rp,ar,ag,st]=await Promise.all([
+  q(sb.from('eixos').select('*').order('ordem')),
+  q(sb.from('responsaveis_publico').select('*').order('ordem')),
+  q(sb.from('artigos').select('*').eq('publicado',true).order('data',{ascending:false})),
+  q(sb.from('agendas').select('*').order('data')),
+  q(sb.rpc('estatisticas_publicas'))]);
+ S.eixos=ex.filter(e=>e.id!=='geral'&&e.ativo!==false).map(e=>({id:e.id,n:e.nome,c:e.cor,ic:e.icone,d:e.descricao||'',resp:[]}));
+ S.respPub={};rp.forEach(r=>(S.respPub[r.eixo_id]=S.respPub[r.eixo_id]||[]).push(r.nome));
+ S.rel=ar.map(relDe);S.ag=ag.map(agDe);S._pub=st;
+ S.den=[];S.pa=[];S.ca=[];S.at=[];S.us=[];S.mail=[];
+ DB.on=true};
+
+/* conversões banco → tela */
+const agDe=a=>({id:a.id,d:a.data,h:(a.hora||'').slice(0,5),t:a.titulo,e:a.eixo_id||'geral',l:a.local||'',st:a.situacao,pub:a.publica,tp:a.tipo});
+const relDe=r=>({id:r.id,d:r.data,o:r.origem,e:(r.eixos&&r.eixos[0])||'geral',es:r.eixos&&r.eixos.length?r.eixos:['geral'],at:r.atividade_id||'',tit:r.titulo,sub:r.linha_fina||'',loc:r.local||'',txt:r.texto||'',fonte:r.fonte||'Equipe',blog:r.publicado,img:capaUrl(r.capa),cap:r.legenda_capa||''});
+
+/* área da equipe */
+const carregarEquipe=async()=>{
+ const uidAtual=(await sb.auth.getUser()).data.user?.id;if(!uidAtual)throw new Error('sem sessão');
+ const eu=await q(sb.from('perfis').select('*').eq('id',uidAtual).maybeSingle());
+ if(!eu||!eu.ativo)throw new Error('perfil');
+ const adm=eu.perfil==='Administrador',col=eu.perfil==='Colaborador';
+ const sel=(t,o)=>q(sb.from(t).select('*').order(o||'id'));
+ const vazio=Promise.resolve([]);
+ const [us,ex,er,ag,at,fo,de,hi,pa,ca,ar,ap,cl,pr,ml]=await Promise.all([
+  sel('perfis','nome'),sel('eixos','ordem'),sel('eixo_responsaveis','ordem'),sel('agendas','data'),sel('atividades','data'),
+  q(sb.from('atividade_fotos').select('atividade_id')),
+  q(sb.from(col?'denuncias_colaborador':'denuncias').select('*').order('recebida_em',{ascending:false})),
+  q(sb.from('denuncia_historico').select('*').order('data')),
+  q(sb.from(col?'participacoes_colaborador':'participacoes').select('*').order('criado_em',{ascending:false})),
+  q(sb.from(adm?'casas':'casas_equipe').select('*').order('criado_em',{ascending:false})),
+  q(sb.from('artigos').select('*').order('data',{ascending:false})),
+  adm?sel('integracoes'):vazio,adm?sel('calendarios'):vazio,adm?sel('prompts'):vazio,
+  q(sb.from('emails_enviados').select('*').order('criado_em',{ascending:false}).limit(200)).catch(()=>[])]);
+ S.us=(us.length?us:[eu]).map(u=>({id:u.id,nm:u.nome||u.email,em:u.email||'',tel:u.telefone||'',pf:u.perfil,mail:u.recebe_email}));
+ S.eixos=ex.filter(e=>e.id!=='geral').map(e=>({id:e.id,n:e.nome,c:e.cor,ic:e.icone,d:e.descricao||'',resp:er.filter(r=>r.eixo_id===e.id).sort((a,b)=>a.ordem-b.ordem).map(r=>r.usuario_id)}));
+ S.respPub={};S.eixos.forEach(e=>S.respPub[e.id]=e.resp.map(i=>usr(i)?.nm).filter(Boolean));
+ S.ag=ag.map(agDe);
+ const nf={};fo.forEach(f=>nf[f.atividade_id]=(nf[f.atividade_id]||0)+1);
+ S.at=at.map(a=>({id:a.id,ag:a.agenda_id||'',d:a.data,t:a.titulo,e:a.eixo_id||'geral',m:a.municipio||'',x:a.relato||'',rs:a.resultados||'',f:nf[a.id]||0}));
+ S.den=de.map(d=>({id:d.id,p:d.protocolo,d:dia(d.recebida_em),dd:d.data_ocorrido||'',tp:d.tipo,e:d.eixo_id||'geral',m:d.municipio,lc:d.local||'',x:d.relato||'',ax:(d.anexos||[]).map(a=>String(a).split('/').pop()),axp:d.anexos||[],an:d.anonimo,nm:d.nome||'',ct:d.contato||'',st:d.situacao,in:d.encaminhado_para||'',h:hi.filter(h=>h.denuncia_id===d.id).map(h=>({id:h.id,d:dia(h.data),t:h.texto,pub:h.publico}))}));
+ S.pa=pa.map(p=>({id:p.id,d:dia(p.criado_em),nm:p.nome,ct:p.contato||'',m:p.municipio,i:p.interesses||[],e:p.eixo_id||'geral',x:p.mensagem||'',st:p.situacao}));
+ S.ca=ca.map(c=>({id:c.id,d:dia(c.criado_em),nm:c.nome,tr:c.tradicao||'',m:c.municipio,ld:c.lideranca,wa:c.whatsapp||'',em:c.email||'',en:c.endereco||'',vis:c.visibilidade,x:c.relato||''}));
+ S.rel=ar.map(relDe);
+ if(adm){const sec=secLer();
+  S.api=ap.map(a=>{const b=APIS0().find(x=>x.id===a.id)||{};return {id:a.id,nm:a.nome,cat:a.categoria||'',et:a.etapa||1,uso:a.uso||'',st:a.situacao,doc:a.documentacao||b.doc||'',g:a.global?1:0,tt:a.ultimo_teste?`${fd(dia(a.ultimo_teste))} ${horaDe(a.ultimo_teste)}`:'',lg:a.registro||[],v:Object.assign({},APF0[a.id]||{},a.dados||{},sec[a.id]||{})}});
+  S.api.forEach(a=>{a.key=a.v.key||''});const g=S.api.find(a=>a.id==='gemini');if(g){S.cfg.key=g.v.key||'';S.cfg.model=g.v.model||S.cfg.model}
+  S.cal=cl.map(c=>({id:c.id,nm:c.nome,cid:c.calendar_id||'',fil:c.filtro,dir:c.sentido}));
+  S.prompts=pr.length?pr.map(p=>({id:p.id,nm:p.nome,uso:p.uso||'',onde:p.onde||'',vars:p.variaveis||'',txt:p.texto,temp:p.temperatura==null?'':String(p.temperatura),json:p.resposta_json})):PROMPTS0()}
+ S.mail=ml.map(m=>({id:String(m.id),d:dia(m.criado_em),hr:horaDe(m.criado_em),e:m.eixo_id||'geral',para:m.para,ass:m.assunto}));
+ U.me=eu.id;U.perfil=eu.perfil;DB.snap=linhasBanco();DB.on=true};
+
+/* conversões tela → banco */
+const SEGREDO=a=>new Set(apf(a).filter(f=>f.sec).map(f=>f.k));
+const linhasBanco=()=>{const L={};
+ L.agendas=S.ag.map(a=>({id:a.id,titulo:a.t,tipo:a.tp,data:a.d,hora:a.h||null,eixo_id:a.e||'geral',local:a.l||null,situacao:a.st,publica:!!a.pub}));
+ L.atividades=S.at.map(a=>({id:a.id,agenda_id:a.ag||null,titulo:a.t,data:a.d,municipio:a.m||null,eixo_id:a.e||'geral',relato:a.x||null,resultados:a.rs||null}));
+ L.denuncias=S.den.map(d=>({id:d.id,situacao:d.st,eixo_id:d.e,encaminhado_para:d.in||null}));
+ L.denuncia_historico=S.den.flatMap(d=>d.h.map(h=>({id:h.id||null,denuncia_id:d.id,texto:h.t,publico:!!h.pub})));
+ L.participacoes=S.pa.map(p=>({id:p.id,situacao:p.st||'Novo'}));
+ L.casas=S.ca.map(c=>({id:c.id,visibilidade:c.vis}));
+ L.artigos=S.rel.map(r=>({id:r.id,titulo:r.tit,linha_fina:r.sub||null,local:r.loc||null,data:r.d,eixos:ES(r),texto:r.txt||'',publicado:!!r.blog,origem:r.o,fonte:r.fonte||'Equipe',atividade_id:r.at||null,capa:capaPath(r.img)}));
+ L.eixos=S.eixos.map(e=>({id:e.id,nome:e.n,cor:e.c,icone:e.ic||'circulo',descricao:e.d||''}));
+ L.eixo_responsaveis=S.eixos.flatMap(e=>RS(e).map((u,i)=>({id:e.id+'|'+u,eixo_id:e.id,usuario_id:u,ordem:i+1})));
+ L.perfis=S.us.map(u=>({id:u.id,nome:u.nm,telefone:u.tel||null,perfil:u.pf,recebe_email:!!u.mail}));
+ if(S.api&&U.perfil==='Administrador')L.integracoes=S.api.map(a=>{const v=av(a),sg=SEGREDO(a),dados={};Object.keys(v).forEach(k=>{if(!sg.has(k))dados[k]=v[k]});return {id:a.id,nome:a.nm,categoria:a.cat||null,etapa:a.et||null,uso:a.uso||null,situacao:a.st,documentacao:a.doc||null,global:!!a.g,dados,registro:(a.lg||[]).slice(0,20)}});
+ if(S.cal&&U.perfil==='Administrador')L.calendarios=S.cal.map(c=>({id:c.id,nome:c.nm,calendar_id:c.cid||null,filtro:c.fil,sentido:c.dir}));
+ if(S.prompts&&U.perfil==='Administrador')L.prompts=S.prompts.map(p=>({id:p.id,nome:p.nm,uso:p.uso||null,onde:p.onde||null,variaveis:p.vars||null,texto:p.txt,temperatura:p.temp===''||p.temp==null?null:Number(p.temp),resposta_json:!!p.json}));
+ L.emails_enviados=S.mail.map(m=>({id:m.id,eixo_id:m.e||null,para:m.para,assunto:m.ass}));
+ return JSON.parse(JSON.stringify(L))};
+const REGRA={agendas:'iud',atividades:'iud',denuncias:'u',denuncia_historico:'i',participacoes:'ud',casas:'ud',artigos:'iud',eixos:'iud',eixo_responsaveis:'id',perfis:'u',integracoes:'iud',calendarios:'u',prompts:'iu',emails_enviados:'i'};
+const sincronizar=async()=>{
+ for(const r of S.rel){if(r.img&&r.img.startsWith('data:')){const b=await (await fetch(r.img)).blob();const path=`${r.id}-${Date.now()}.jpg`;
+  const up=await sb.storage.from('capas-blog').upload(path,b,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;r.img=capaUrl(path)}}
+ const novo=linhasBanco(),velho=DB.snap||{};
+ for(const t of Object.keys(REGRA)){const rg=REGRA[t],N=novo[t];if(!N)continue;const O=velho[t]||[],om=new Map(O.map(x=>[String(x.id),x])),nm=new Map(N.filter(x=>x.id!=null).map(x=>[String(x.id),x]));
+  for(const x of N){const o=x.id!=null?om.get(String(x.id)):null;
+   if(!o){if(!rg.includes('i'))continue;const row=Object.assign({},x);if(t==='eixo_responsaveis'||t==='emails_enviados'||t==='denuncia_historico')delete row.id;await q(sb.from(t).insert(row))}
+   else if(rg.includes('u')){const ch={};Object.keys(x).forEach(k=>{if(k!=='id'&&JSON.stringify(x[k])!==JSON.stringify(o[k]))ch[k]=x[k]});
+    if(Object.keys(ch).length){if(t==='eixo_responsaveis')await q(sb.from(t).update(ch).eq('eixo_id',x.eixo_id).eq('usuario_id',x.usuario_id));else await q(sb.from(t).update(ch).eq('id',x.id))}}}
+  if(rg.includes('d'))for(const o of O){if(o.id!=null&&!nm.has(String(o.id))){if(t==='eixo_responsaveis')await q(sb.from(t).delete().eq('eixo_id',o.eixo_id).eq('usuario_id',o.usuario_id));else await q(sb.from(t).delete().eq('id',o.id))}}}
+ for(const [aid,files] of Object.entries(DB.fotos)){for(const f of files){const path=`${aid}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;const up=await sb.storage.from('fotos-atividades').upload(path,f,{contentType:f.type});if(!up.error)await sb.from('atividade_fotos').insert({atividade_id:aid,caminho:path})}delete DB.fotos[aid]}
+ if(S.api&&U.perfil==='Administrador'){const sec=secLer();S.api.forEach(a=>{const v=av(a),o={};SEGREDO(a).forEach(k=>{if(v[k])o[k]=v[k]});sec[a.id]=o});secGravar(sec)}};
+const salvarBanco=()=>{if(DB.busy){DB.pend=true;return}DB.busy=true;
+ sincronizar().then(()=>carregarEquipe()).then(()=>{DB.busy=false;rerender();if(DB.pend){DB.pend=false;salvarBanco()}})
+ .catch(e=>{DB.busy=false;console.error(e);toast('Não foi possível salvar no banco: '+(e.message||'erro'));carregarEquipe().then(rerender).catch(()=>{})})};
+
+/* login */
+const telaLogin=()=>{const a=U.auth||'login';
+ if(a==='senha')return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Defina sua senha</h1><p class="mut">Crie uma senha forte, com pelo menos 10 caracteres, para acessar a área da equipe.</p><form id="fsenha"><label for="sn1">Nova senha</label><input id="sn1" name="sn1" type="password" minlength="10" required autocomplete="new-password"><label for="sn2">Repita a senha</label><input id="sn2" name="sn2" type="password" minlength="10" required autocomplete="new-password"><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Salvar senha</button></div></form></div></section>`;
+ if(a==='mfa')return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Código de verificação</h1><p class="mut">Abra o app autenticador (Google Authenticator, Microsoft Authenticator, Authy) e digite o código de 6 dígitos.</p><form id="fmfa"><label for="mc">Código</label><input id="mc" name="mc" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Confirmar</button><button type="button" class="btn ghost" data-a="sair">Sair</button></div></form></div></section>`;
+ if(a==='enroll'){const e=U.enroll||{};return `<section class="band"><div class="wrap formcard" style="max-width:560px"><h1>Ative a verificação em duas etapas</h1><p class="mut">Seu perfil tem acesso a dados sensíveis, por isso o segundo fator é obrigatório.</p><ol><li>Instale um app autenticador no celular (Google Authenticator, Microsoft Authenticator ou Authy).</li><li>Leia o QR code abaixo com o app.</li><li>Digite o código de 6 dígitos que aparecer.</li></ol>${e.qr?`<img src="${e.qr}" alt="QR code para o app autenticador" width="200" height="200" style="display:block;margin:12px 0;background:#fff;padding:8px;border:1px solid var(--line);border-radius:8px">`:'<p class="mut">Gerando QR code…</p>'}${e.secret?`<p class="small">Se não conseguir ler, digite a chave: <code style="overflow-wrap:anywhere">${esc(e.secret)}</code></p>`:''}<form id="fenroll"><label for="ec">Código</label><input id="ec" name="ec" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Ativar e entrar</button><button type="button" class="btn ghost" data-a="sair">Sair</button></div></form></div></section>`}
+ if(a==='esqueci')return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Recuperar senha</h1><form id="fesq"><label for="ee2">E-mail cadastrado</label><input id="ee2" name="ee2" type="email" required autocomplete="email"><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Enviar link</button><button type="button" class="btn ghost" data-a="authv" data-v="login">Voltar</button></div></form></div></section>`;
+ return `<section class="band"><div class="wrap formcard" style="max-width:520px"><h1>Área da equipe</h1><p class="mut">Acesso restrito a integrantes autorizados do Núcleo.</p><form id="flog"><label for="le">E-mail</label><input id="le" name="le" type="email" required autocomplete="username"><label for="ls">Senha</label><input id="ls" name="ls" type="password" required autocomplete="current-password"><div class="btns" style="margin-top:18px"><button class="btn" type="submit">Entrar</button><button type="button" class="btn ghost" data-a="authv" data-v="esqueci">Esqueci minha senha</button></div></form><p class="note">Ainda não tem acesso? Peça um convite à administração do Núcleo.</p></div></section>`};
+const exigeMfa=pf=>pf==='Administrador'||pf==='Responsável de eixo';
+const posLogin=async()=>{
+ const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ const eu=await q(sb.from('perfis').select('perfil,ativo').eq('id',(await sb.auth.getUser()).data.user.id).maybeSingle());
+ if(!eu||!eu.ativo){await sb.auth.signOut();throw new Error('Seu acesso ainda não foi liberado pela administração.')}
+ if(al.nextLevel==='aal2'&&al.currentLevel!=='aal2'){U.auth='mfa';return false}
+ if(al.currentLevel!=='aal2'&&exigeMfa(eu.perfil)){U.auth='enroll';const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Núcleo Negro '+Date.now()});if(error)throw error;U.enroll={id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};return false}
+ await carregarEquipe();U.auth='ok';return true};
+const entrar=async fn=>{try{const ok=await fn();if(ok!==false&&U.auth!=='ok'){if(await posLogin()){U.tab='geral'}}}catch(e){toast(e.message||'Não foi possível entrar')}rerender()};
+
 /* ---------- roteamento e eventos ---------- */
 const app=document.getElementById('app');
 const DEF=document.body.dataset.def||'inicio';
-const route=()=>{const h=location.hash.slice(1)||DEF;const eq=h==='equipe';document.body.classList.toggle('modo-eq',eq);
+const route=()=>{let h=location.hash.slice(1)||DEF;if(h.includes('='))h='equipe';const eq=h==='equipe';document.body.classList.toggle('modo-eq',eq);
  const nv=document.getElementById('nav');if(nv)nv.innerHTML=navHTML();
  app.innerHTML=eq?V.equipe():(h.startsWith('eixo-')?V.eixo(h.slice(5)):h.startsWith('post-')?V.post(h.slice(5)):h.startsWith('ativ-')?V.ativ(h.slice(5)):(V[h]||V.inicio)());
  const hd=document.getElementById('hoje');if(hd)hd.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -825,7 +950,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case 'fe':U.fe=v;rerender();break;
  case 'nova':U.ok=null;rerender();break;
  case 'tab':U.tab=v;U.dr=null;route();window.scrollTo(0,0);break;
- case 'sair':U.me=null;U.dr=null;rerender();break;
+ case 'sair':U.me=null;U.dr=null;if(DB.on&&sb){sb.auth.signOut().finally(()=>{U.auth='login';U.perfil=null;carregarPublico().catch(()=>{}).finally(rerender)})}else rerender();break;
+ case 'authv':U.auth=v;rerender();break;
  case 'ver':{const[t,id,x]=v.split(':');U.dr={t,id,x};drawer();break}
  case 'drclose':close();break;
  case 'mno':U.ask=null;modal();break;
@@ -844,7 +970,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case 'partdel':ask('Excluir este cadastro de participação?',()=>{del('pa',v);save();close();toast('Cadastro excluído');rerender()});break;
  case 'casadel':ask('Excluir o cadastro desta casa? Os dados de localização também serão apagados.',()=>{del('ca',v);save();close();toast('Cadastro excluído');rerender()});break;
  case 'eixodel':{const x=S.eixos.find(e=>e.id===v);ask(`Excluir o eixo "${x?x.n:''}"? Demandas, agendas e atividades dele passam para "Racismo e discriminação (geral)".`,()=>{['den','pa','ag','at','rel','mail'].forEach(k=>S[k].forEach(r=>{if(r.e===v)r.e='geral'}));del('eixos',v);save();close();toast('Eixo excluído');rerender()});break}
- case 'userdel':{const u=usr(v);if(u&&u.pf==='Administrador'&&S.us.filter(x=>x.pf==='Administrador').length<2){toast('É preciso manter pelo menos um administrador');break}if(v===U.me){toast('Você não pode excluir o próprio usuário');break}
+ case 'userdel':{if(DB.on){toast('Para remover o acesso, exclua a pessoa em Supabase → Authentication → Users');break}const u=usr(v);if(u&&u.pf==='Administrador'&&S.us.filter(x=>x.pf==='Administrador').length<2){toast('É preciso manter pelo menos um administrador');break}if(v===U.me){toast('Você não pode excluir o próprio usuário');break}
   ask(`Excluir o usuário ${u?u.nm:''}? A pessoa sai dos eixos em que é responsável.`,()=>{S.eixos.forEach(e=>{e.resp=RS(e).filter(i=>i!==v)});del('us',v);save();close();toast('Usuário excluído');rerender()});break}
  case 'reset':ask('Restaurar os dados de exemplo? Tudo o que foi cadastrado neste navegador será apagado.',()=>{S=seed();save();U.fotos={};U.f={};U.per={};U.me='u1';U.tab='geral';close();toast('Dados de exemplo restaurados');rerender()},'Restaurar');break;
  case 'pst':{const p=S.pa.find(x=>x.id===v);if(p){p.st=(p.st||'Novo')==='Novo'?'Contatado':'Novo';save();rerender()}break}
@@ -868,20 +994,28 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.ch==='eresp'){const x=S.eixos.find(y=>y.id===t.dataset.v);if(x){x.resp=t.value;save();toast(`Responsável: ${respN(x)}`)}}});
 
 const F={};
-F.fden=fm=>{S.seq++;const p=`NNJR-${hoje().slice(0,4)}-${String(S.seq).padStart(4,'0')}`,tp=fm.get('tp'),x=fm.get('rx'),an=!!fm.get('anon');
+F.fden=fm=>{if(DB.on){const btn=document.querySelector('#fden button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Enviando…'}
+ (async()=>{const an=!!fm.get('anon'),tp=fm.get('tp'),x=fm.get('rx');const e=tp==='Intolerância religiosa'?'povos':classif(x+' '+fm.get('lc'));const paths=[];
+  for(const f of [...document.getElementById('ax').files]){const path=`${nid()}/${f.name.replace(/[^\w.\-]+/g,'_')}`;const up=await sb.storage.from('anexos-denuncias').upload(path,f,{contentType:f.type});if(!up.error)paths.push(path)}
+  const p=await q(sb.rpc('registrar_denuncia',{p_tipo:tp,p_municipio:fm.get('mm'),p_relato:x,p_consentimento:true,p_data_ocorrido:fm.get('dd')||null,p_local:fm.get('lc')||null,p_anonimo:an,p_nome:an?null:(fm.get('nm')||null),p_contato:an?null:(fm.get('ct')||null),p_eixo:e,p_anexos:paths}));
+  U.ok={k:'den',p};U.q=p;route();window.scrollTo(0,0)})().catch(err=>{console.error(err);toast('Não foi possível enviar agora. Tente de novo em alguns minutos.');if(btn){btn.disabled=false;btn.textContent='Enviar denúncia'}});return}S.seq++;const p=`NNJR-${hoje().slice(0,4)}-${String(S.seq).padStart(4,'0')}`,tp=fm.get('tp'),x=fm.get('rx'),an=!!fm.get('anon');
  const e=tp==='Intolerância religiosa'&&S.eixos.some(y=>y.id==='povos')?'povos':classif(x+' '+fm.get('lc'));
  S.den.push({id:uid(),p,d:hoje(),dd:fm.get('dd'),tp,e,m:fm.get('mm'),lc:fm.get('lc'),x,ax:[...document.getElementById('ax').files].map(f=>f.name),an,nm:an?'':fm.get('nm'),ct:an?'':fm.get('ct'),st:'Recebida',in:'',h:[{d:hoje(),t:'Denúncia recebida',pub:true}]});
  notify(e,`Nova denúncia ${p} (${tp}, ${fm.get('mm')})`);save();U.ok={k:'den',p};U.q=p;route();window.scrollTo(0,0)};
-F.facomp=fm=>{U.q=fm.get('q');rerender()};
-F.fpa=fm=>{const e=fm.get('pe');S.pa.push({id:uid(),d:hoje(),nm:fm.get('pn'),ct:fm.get('pc'),m:fm.get('pm'),i:fm.getAll('pi'),e,x:fm.get('px'),st:'Novo'});notify(e,`Novo contato em Participe: ${fm.get('pn')} (${fm.get('pm')})`);save();U.ok={k:'pa'};route();window.scrollTo(0,0)};
-F.fca=fm=>{S.ca.push({id:uid(),d:hoje(),nm:fm.get('cn'),tr:fm.get('ctr'),m:fm.get('cm'),ld:fm.get('cl'),wa:fm.get('cwa'),em:fm.get('cem'),en:fm.get('ce'),vis:fm.get('cv'),x:fm.get('cx')});notify(S.eixos.some(y=>y.id==='povos')?'povos':'geral',`Nova casa de matriz africana cadastrada em ${fm.get('cm')}`);save();U.ok={k:'ca'};route();window.scrollTo(0,0)};
-F.flog=fm=>{U.me=fm.get('lu');U.tab='geral';route();window.scrollTo(0,0)};
+F.facomp=fm=>{if(DB.on){U.q=fm.get('q');q(sb.rpc('consultar_protocolo',{p_protocolo:U.q})).then(r=>{U.protoRes=r?{p:r.protocolo,tp:r.tipo,m:r.municipio,d:dia(r.recebida_em),st:r.situacao,h:(r.historico||[]).map(h=>({d:dia(h.data),t:h.texto,pub:true}))}:null;rerender()}).catch(()=>toast('Não foi possível consultar agora'));return}U.q=fm.get('q');rerender()};
+F.fpa=fm=>{if(DB.on){q(sb.from('participacoes').insert({nome:fm.get('pn'),contato:fm.get('pc'),municipio:fm.get('pm'),interesses:fm.getAll('pi'),eixo_id:fm.get('pe'),mensagem:fm.get('px')||null,consentimento:true})).then(()=>{U.ok={k:'pa'};route();window.scrollTo(0,0)}).catch(()=>toast('Não foi possível enviar agora. Tente de novo em alguns minutos.'));return}const e=fm.get('pe');S.pa.push({id:uid(),d:hoje(),nm:fm.get('pn'),ct:fm.get('pc'),m:fm.get('pm'),i:fm.getAll('pi'),e,x:fm.get('px'),st:'Novo'});notify(e,`Novo contato em Participe: ${fm.get('pn')} (${fm.get('pm')})`);save();U.ok={k:'pa'};route();window.scrollTo(0,0)};
+F.fca=fm=>{if(DB.on){q(sb.from('casas').insert({nome:fm.get('cn'),tradicao:fm.get('ctr'),municipio:fm.get('cm'),lideranca:fm.get('cl'),whatsapp:fm.get('cwa')||null,email:fm.get('cem')||null,endereco:fm.get('ce')||null,visibilidade:fm.get('cv'),relato:fm.get('cx')||null,consentimento:true})).then(()=>{U.ok={k:'ca'};route();window.scrollTo(0,0)}).catch(()=>toast('Não foi possível enviar agora. Tente de novo em alguns minutos.'));return}S.ca.push({id:uid(),d:hoje(),nm:fm.get('cn'),tr:fm.get('ctr'),m:fm.get('cm'),ld:fm.get('cl'),wa:fm.get('cwa'),em:fm.get('cem'),en:fm.get('ce'),vis:fm.get('cv'),x:fm.get('cx')});notify(S.eixos.some(y=>y.id==='povos')?'povos':'geral',`Nova casa de matriz africana cadastrada em ${fm.get('cm')}`);save();U.ok={k:'ca'};route();window.scrollTo(0,0)};
+F.flog=fm=>{if(DB.on){const em=fm.get('le'),pw=fm.get('ls');U.auth='';entrar(async()=>{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw new Error('E-mail ou senha incorretos')});return}U.me=fm.get('lu');U.tab='geral';route();window.scrollTo(0,0)};
+F.fmfa=fm=>{const c=fm.get('mc');entrar(async()=>{const {data:f}=await sb.auth.mfa.listFactors();const t=(f.totp||[]).find(x=>x.status==='verified');if(!t)throw new Error('Nenhum app autenticador ativado');const {error}=await sb.auth.mfa.challengeAndVerify({factorId:t.id,code:c});if(error)throw new Error('Código inválido. Confira o horário do celular e tente de novo.');U.auth=''})};
+F.fenroll=fm=>{const c=fm.get('ec');entrar(async()=>{const {error}=await sb.auth.mfa.challengeAndVerify({factorId:U.enroll.id,code:c});if(error)throw new Error('Código inválido. Tente o próximo código do app.');U.enroll=null;U.auth=''})};
+F.fsenha=fm=>{const a=fm.get('sn1'),b=fm.get('sn2');if(a!==b){toast('As senhas não conferem');return}entrar(async()=>{const {error}=await sb.auth.updateUser({password:a});if(error)throw new Error(error.message);U.auth='';toast('Senha criada')})};
+F.fesq=fm=>{sb.auth.resetPasswordForEmail(fm.get('ee2'),{redirectTo:location.origin+location.pathname+'#equipe'}).finally(()=>{toast('Se o e-mail estiver cadastrado, você vai receber um link para criar nova senha.');U.auth='login';rerender()})};
 F.fag=fm=>{S.ag.push({id:uid(),t:fm.get('gt'),tp:fm.get('gtp'),d:fm.get('gd'),h:fm.get('gh'),e:fm.get('ge'),l:fm.get('gl'),st:fm.get('gs'),pub:!!fm.get('gp')});save();toast('Agenda salva');rerender()};
 F.fagE=(fm,f)=>{const a=S.ag.find(x=>x.id===f.dataset.id);if(!a)return;Object.assign(a,{t:fm.get('et'),d:fm.get('ed'),h:fm.get('eh'),tp:fm.get('etp'),e:fm.get('ee'),l:fm.get('el'),st:fm.get('es'),pub:!!fm.get('ep')});save();close();toast('Agenda atualizada');rerender()};
 F.fat=(fm,f)=>{const files=[...document.getElementById('tf').files],imgs=files.filter(x=>x.type.startsWith('image/')).map(x=>URL.createObjectURL(x));
  const v={t:fm.get('tt'),d:fm.get('td'),m:fm.get('tm'),x:fm.get('tx'),rs:fm.get('trs'),e:fm.get('te')};let t;
- if(f.dataset.id){t=S.at.find(x=>x.id===f.dataset.id);Object.assign(t,v);t.f=(t.f||0)+files.length}
- else{t={id:uid(),ag:f.dataset.ag||'',...v,f:files.length};S.at.push(t);const g=S.ag.find(x=>x.id===t.ag);if(g)g.st='Realizada';notify(t.e,`Nova atividade registrada: ${t.t}`)}
+ if(f.dataset.id){t=S.at.find(x=>x.id===f.dataset.id);Object.assign(t,v);t.f=(t.f||0)+files.length;if(DB.on&&files.length)DB.fotos[t.id]=files}
+ else{t={id:uid(),ag:f.dataset.ag||'',...v,f:files.length};if(DB.on&&files.length)DB.fotos[t.id]=files;S.at.push(t);const g=S.ag.find(x=>x.id===t.ag);if(g)g.st='Realizada';notify(t.e,`Nova atividade registrada: ${t.t}`)}
  if(imgs.length)U.fotos[t.id]=[...(U.fotos[t.id]||[]),...imgs];save();close();toast('Atividade salva e publicada na memória pública');rerender()};
 F.fprov=(fm,f)=>{const d=S.den.find(x=>x.id===f.dataset.id);if(!d)return;const ns=fm.get('ds');
  if(ns!==d.st)d.h.push({d:hoje(),t:`Situação alterada para: ${ns}`,pub:true});d.st=ns;
@@ -919,7 +1053,12 @@ const enviar=f=>{if(!f||!F[f.id])return false;if(!f.checkValidity()){f.reportVal
 document.addEventListener('click',e=>{const b=e.target.closest('button[type=submit]');if(b&&b.form&&F[b.form.id]){e.preventDefault();e.stopPropagation();enviar(b.form)}},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const t=e.target;if(!t.form||t.tagName==='TEXTAREA'||t.type==='checkbox'||t.tagName==='BUTTON')return;if(F[t.form.id]){e.preventDefault();enviar(t.form)}});
 
-route();
+if(sb){sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){U.auth='senha';location.hash='equipe';rerender()}});
+ Promise.race([carregarPublico(),new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),8000))])
+  .then(async()=>{if(U.auth==='senha')return;const {data}=await sb.auth.getSession();if(data.session){try{await posLogin()}catch(e){}}})
+  .catch(e=>{console.warn('Banco indisponível, usando dados de demonstração.',e);DB.on=false})
+  .finally(()=>route())}
+else route();
 }
 
 </script>

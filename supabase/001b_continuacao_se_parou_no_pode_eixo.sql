@@ -346,7 +346,6 @@ create policy "admin exclui artigos" on public.artigos for delete to authenticat
 -- Configurações
 create policy "admin gerencia integrações" on public.integracoes for all to authenticated using (public.eh_admin()) with check (public.eh_admin());
 create policy "admin gerencia calendários" on public.calendarios for all to authenticated using (public.eh_admin()) with check (public.eh_admin());
-create policy "equipe lê prompts" on public.prompts for select to authenticated using (public.eh_equipe());
 create policy "admin edita prompts" on public.prompts for all to authenticated using (public.eh_admin()) with check (public.eh_admin());
 
 -- Registros técnicos: só administradores leem

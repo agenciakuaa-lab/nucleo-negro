@@ -11,6 +11,8 @@ Plataforma digital do Núcleo Negro Professora Jeruse Romão, do mandato do depu
 | `index.html` | Site público: home em formato de portal, O Núcleo, eixos, notícias, agenda, denúncia, acompanhamento por protocolo, Participe, cadastro de casas de matriz africana, transparência. O botão "Área da equipe" (`/#equipe`) abre o painel. |
 | `equipe.html` | Mesma aplicação abrindo direto na área da equipe. |
 | `docs/prompts-gemini.md` | Os 8 prompts usados com a API do Google Gemini. |
+| `docs/integracoes.md` | Como cada API deve se comportar: quando é chamada, o que pode enviar, o que fazer se falhar, variáveis de ambiente. |
+| `.env.example` | Lista das variáveis de ambiente, sem valores. |
 | `vercel.json` | Configuração de publicação na Vercel (sem indexação no Google enquanto é protótipo). |
 
 ## Área da equipe

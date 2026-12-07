@@ -43,5 +43,10 @@
       "path": "/api/manter-ativo",
       "schedule": "17 11 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/notificar.js": {
+      "includeFiles": "emails/**"
+    }
+  }
 }

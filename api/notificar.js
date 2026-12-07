@@ -29,6 +29,7 @@ const assunto = (html, v) => { const m = html.match(/<title>([^<]*)<\/title>/); 
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET') { res.status(200).json({ resend: !!process.env.RESEND_API_KEY, supabase: !!process.env.SUPABASE_SERVICE_ROLE_KEY, remetente: REMETENTE }); return; }
   if (req.method !== 'POST') { res.status(405).json({ erro: 'Use POST.' }); return; }
   const SR = process.env.SUPABASE_SERVICE_ROLE_KEY, RK = process.env.RESEND_API_KEY;
   if (!SR || !RK) { res.status(503).json({ erro: 'E-mail não configurado.' }); return; }
@@ -37,6 +38,7 @@ module.exports = async (req, res) => {
 
   const b = await ler(req);
   const tipo = String(b.tipo || ''), ref = String(b.id || b.protocolo || '').slice(0, 80);
+  console.log('[notificar] pedido', tipo, ref);
   if (!['denuncia', 'participacao', 'casa'].includes(tipo) || !/^[\w-]{6,80}$/.test(ref)) { res.status(400).json({ erro: 'Pedido inválido.' }); return; }
 
   try {
@@ -45,7 +47,7 @@ module.exports = async (req, res) => {
     if (tipo === 'denuncia') reg = (await get(`denuncias?protocolo=eq.${encodeURIComponent(ref)}&select=*`))[0];
     if (tipo === 'participacao') reg = (await get(`participacoes?id=eq.${encodeURIComponent(ref)}&select=*`))[0];
     if (tipo === 'casa') reg = (await get(`casas?id=eq.${encodeURIComponent(ref)}&select=*`))[0];
-    if (!reg) { res.status(404).json({ erro: 'Registro não encontrado.' }); return; }
+    if (!reg) { console.log('[notificar] registro não encontrado'); res.status(404).json({ erro: 'Registro não encontrado.' }); return; }
     const quando = reg.recebida_em || reg.criado_em;
     if (Date.now() - new Date(quando).getTime() > JANELA_MIN * 60e3) { res.status(200).json({ ok: true, ignorado: 'antigo' }); return; }
     eixo = tipo === 'casa' ? 'povos' : (reg.eixo_id || 'geral');
@@ -83,6 +85,7 @@ module.exports = async (req, res) => {
       const vv = { nome: (reg.nome || '').split(' ')[0] || 'olá', protocolo: reg.protocolo, link_protocolo: SITE + '/#acompanhar' };
       lote.push({ to: [String(reg.contato).trim()], subject: assunto(h2, vv), html: preencher(h2, vv), reply_to: RESPONDER });
     }
+    console.log('[notificar] destinatários', lote.length);
     if (!lote.length) { res.status(200).json({ ok: true, enviados: 0, aviso: 'ninguém com e-mail para receber' }); return; }
 
     // 5. Envia em lote. Se o domínio ainda não estiver verificado no Resend, tenta o remetente de teste.
@@ -91,10 +94,12 @@ module.exports = async (req, res) => {
     if (!r.ok && /domain|verify|not verified/i.test(JSON.stringify(det))) { r = await enviar(RESERVA); det = await r.json().catch(() => ({})); usado = RESERVA; }
 
     const ok = r.ok;
+    console.log('[notificar] resend', r.status, usado, ok ? '' : JSON.stringify(det));
     await fetch(`${SB_URL}/rest/v1/fila_envios?integracao=eq.resend&payload->>ref=eq.${encodeURIComponent(chave)}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ situacao: ok ? 'enviado' : 'falhou', tentativas: 1, payload: { ref: chave, remetente: usado, resposta: ok ? null : det } }) });
     if (ok) await fetch(`${SB_URL}/rest/v1/emails_enviados`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify(lote.map(m => ({ eixo_id: eixo, para: m.to[0], assunto: m.subject }))) });
     res.status(ok ? 200 : 502).json({ ok, enviados: ok ? lote.length : 0, erro: ok ? undefined : (det.message || det.name || 'falha no Resend') });
   } catch (e) {
+    console.error('[notificar] erro', e.message);
     res.status(500).json({ erro: 'Falha ao enviar aviso: ' + e.message });
   }
 };
